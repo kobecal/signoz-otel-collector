@@ -12,10 +12,8 @@ WORKDIR /go
 # 将用户设置为root
 USER root
 
-# 复制配置文件
-#COPY config/otel-collector-config.yaml /etc/otel/config.yaml
-COPY config/otel-collector-opamp-config.yaml /etc/opamp/config.yaml
 RUN cp /go/.build/linux-amd64/signoz-collector /signoz-collector
+COPY config/default-config.yaml /etc/otel/config.yaml
 
 # 暴露OTLP端口
 EXPOSE 4317 4318
