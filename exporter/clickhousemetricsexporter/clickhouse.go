@@ -28,12 +28,13 @@ import (
 	clickhouse "github.com/ClickHouse/clickhouse-go/v2"
 	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
 	"github.com/google/uuid"
+	"github.com/jellydator/ttlcache/v3"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/model"
 	"github.com/sirupsen/logrus"
 	"go.opencensus.io/stats"
 	"go.opencensus.io/tag"
-	"go.opentelemetry.io/collector/component"
+	"go.opentelemetry.io/collector/pipeline"
 	semconv "go.opentelemetry.io/collector/semconv/v1.13.0"
 
 	"github.com/SigNoz/signoz-otel-collector/exporter/clickhousemetricsexporter/base"
@@ -64,6 +65,8 @@ type clickHouse struct {
 	database             string
 	maxTimeSeriesInQuery int
 
+	cache *ttlcache.Cache[string, bool]
+
 	timeSeriesRW sync.RWMutex
 	// Maintains the lookup map for fingerprints that are
 	// written to time series table. This map is used to eliminate the
@@ -72,6 +75,7 @@ type clickHouse struct {
 	prevShardCount  uint64
 	watcherInterval time.Duration
 	writeTSToV4     bool
+	disableV2       bool
 
 	mWrittenTimeSeries prometheus.Counter
 
@@ -86,6 +90,7 @@ type ClickHouseParams struct {
 	MaxTimeSeriesInQuery int
 	WatcherInterval      time.Duration
 	WriteTSToV4          bool
+	DisableV2            bool
 	ExporterId           uuid.UUID
 }
 
@@ -113,11 +118,18 @@ func NewClickHouse(params *ClickHouseParams) (base.Storage, error) {
 		return nil, fmt.Errorf("could not connect to clickhouse: %s", err)
 	}
 
+	cache := ttlcache.New[string, bool](
+		ttlcache.WithTTL[string, bool](45*time.Minute),
+		ttlcache.WithDisableTouchOnHit[string, bool](),
+	)
+	go cache.Start()
+
 	ch := &clickHouse{
 		conn:                 conn,
 		l:                    l,
 		database:             options.Auth.Database,
 		maxTimeSeriesInQuery: params.MaxTimeSeriesInQuery,
+		cache:                cache,
 
 		timeSeries: make(map[uint64]struct{}, 8192),
 
@@ -129,6 +141,7 @@ func NewClickHouse(params *ClickHouseParams) (base.Storage, error) {
 		}),
 		watcherInterval: params.WatcherInterval,
 		writeTSToV4:     params.WriteTSToV4,
+		disableV2:       params.DisableV2,
 		exporterID:      params.ExporterId,
 	}
 
@@ -145,7 +158,7 @@ func (ch *clickHouse) shardCountWatcher(ctx context.Context) {
 	ticker := time.NewTicker(ch.watcherInterval)
 	defer ticker.Stop()
 
-	q := `SELECT count() FROM system.clusters WHERE cluster='cluster'`
+	q := `SELECT count() FROM system.clusters`
 	for {
 
 		err := func() error {
@@ -257,6 +270,9 @@ func (ch *clickHouse) Write(ctx context.Context, data *prompb.WriteRequest, metr
 	ch.timeSeriesRW.Unlock()
 
 	err := func() error {
+		if ch.disableV2 {
+			return nil
+		}
 		statement, err := ch.conn.PrepareBatch(ctx, fmt.Sprintf("INSERT INTO %s.%s (metric_name, temporality, timestamp_ms, fingerprint, labels, description, unit, type, is_monotonic) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", ch.database, DISTRIBUTED_TIME_SERIES_TABLE), driver.WithReleaseConnection())
 		if err != nil {
 			return err
@@ -284,7 +300,7 @@ func (ch *clickHouse) Write(ctx context.Context, data *prompb.WriteRequest, metr
 		start := time.Now()
 		err = statement.Send()
 		ctx, _ = tag.New(ctx,
-			tag.Upsert(exporterKey, string(component.DataTypeMetrics.String())),
+			tag.Upsert(exporterKey, pipeline.SignalMetrics.String()),
 			tag.Upsert(tableKey, DISTRIBUTED_TIME_SERIES_TABLE),
 		)
 		stats.Record(ctx, writeLatencyMillis.M(int64(time.Since(start).Milliseconds())))
@@ -295,50 +311,10 @@ func (ch *clickHouse) Write(ctx context.Context, data *prompb.WriteRequest, metr
 		return err
 	}
 
-	// Write to distributed_time_series_v3 table
 	err = func() error {
-
-		statement, err := ch.conn.PrepareBatch(ctx, fmt.Sprintf("INSERT INTO %s.%s (env, temporality, metric_name, fingerprint, timestamp_ms, labels, description, unit, type, is_monotonic) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", ch.database, DISTRIBUTED_TIME_SERIES_TABLE_V3), driver.WithReleaseConnection())
-		if err != nil {
-			return err
+		if ch.disableV2 {
+			return nil
 		}
-		timestamp := model.Now().Time().UnixMilli()
-		for fingerprint, labels := range newTimeSeries {
-			encodedLabels := string(marshalLabels(labels, make([]byte, 0, 128)))
-			meta := metricNameToMeta[fingerprintToName[fingerprint][nameLabel]]
-			err = statement.Append(
-				fingerprintToName[fingerprint][envLabel],
-				meta.Temporality.String(),
-				fingerprintToName[fingerprint][nameLabel],
-				fingerprint,
-				timestamp,
-				encodedLabels,
-				meta.Description,
-				meta.Unit,
-				meta.Typ.String(),
-				meta.IsMonotonic,
-			)
-			if err != nil {
-				return err
-			}
-		}
-
-		start := time.Now()
-		err = statement.Send()
-		ctx, _ = tag.New(ctx,
-			tag.Upsert(exporterKey, string(component.DataTypeMetrics.String())),
-			tag.Upsert(tableKey, DISTRIBUTED_TIME_SERIES_TABLE_V3),
-		)
-		stats.Record(ctx, writeLatencyMillis.M(int64(time.Since(start).Milliseconds())))
-		return err
-	}()
-
-	if err != nil {
-		return err
-	}
-
-	metrics := map[string]usage.Metric{}
-	err = func() error {
 		ctx := context.Background()
 
 		statement, err := ch.conn.PrepareBatch(ctx, fmt.Sprintf("INSERT INTO %s.%s", ch.database, DISTRIBUTED_SAMPLES_TABLE), driver.WithReleaseConnection())
@@ -349,23 +325,6 @@ func (ch *clickHouse) Write(ctx context.Context, data *prompb.WriteRequest, metr
 		for i, ts := range data.Timeseries {
 			fingerprint := fingerprints[i]
 			for _, s := range ts.Samples {
-
-				// usage collection checks
-				tenant := "default"
-				collectUsage := true
-				for _, val := range timeSeries[fingerprint] {
-					if val.Name == nameLabel && (strings.HasPrefix(val.Value, "signoz_") || strings.HasPrefix(val.Value, "chi_") || strings.HasPrefix(val.Value, "otelcol_")) {
-						collectUsage = false
-						break
-					}
-					if val.Name == "tenant" {
-						tenant = val.Value
-					}
-				}
-
-				if collectUsage {
-					usage.AddMetric(metrics, tenant, 1, int64(len(s.String())))
-				}
 
 				err = statement.Append(
 					fingerprintToName[fingerprint][nameLabel],
@@ -381,7 +340,7 @@ func (ch *clickHouse) Write(ctx context.Context, data *prompb.WriteRequest, metr
 		start := time.Now()
 		err = statement.Send()
 		ctx, _ = tag.New(ctx,
-			tag.Upsert(exporterKey, string(component.DataTypeMetrics.String())),
+			tag.Upsert(exporterKey, pipeline.SignalMetrics.String()),
 			tag.Upsert(tableKey, DISTRIBUTED_SAMPLES_TABLE),
 		)
 		stats.Record(ctx, writeLatencyMillis.M(int64(time.Since(start).Milliseconds())))
@@ -391,12 +350,9 @@ func (ch *clickHouse) Write(ctx context.Context, data *prompb.WriteRequest, metr
 		return err
 	}
 
-	for k, v := range metrics {
-		stats.RecordWithTags(ctx, []tag.Mutator{tag.Upsert(usage.TagTenantKey, k), tag.Upsert(usage.TagExporterIdKey, ch.exporterID.String())}, ExporterSigNozSentMetricPoints.M(int64(v.Count)), ExporterSigNozSentMetricPointsBytes.M(int64(v.Size)))
-	}
-
 	// write to distributed_samples_v4 table
 	if ch.writeTSToV4 {
+		metrics := map[string]usage.Metric{}
 		err = func() error {
 			statement, err := ch.conn.PrepareBatch(ctx, fmt.Sprintf("INSERT INTO %s.%s (env, temporality, metric_name, fingerprint, unix_milli, value) VALUES (?, ?, ?, ?, ?, ?)", ch.database, DISTRIBUTED_SAMPLES_TABLE_V4), driver.WithReleaseConnection())
 			if err != nil {
@@ -418,13 +374,30 @@ func (ch *clickHouse) Write(ctx context.Context, data *prompb.WriteRequest, metr
 					if err != nil {
 						return err
 					}
+
+					// usage collection checks
+					tenant := "default"
+					collectUsage := true
+					for _, val := range timeSeries[fingerprint] {
+						if val.Name == nameLabel && (strings.HasPrefix(val.Value, "signoz_") || strings.HasPrefix(val.Value, "chi_") || strings.HasPrefix(val.Value, "otelcol_")) {
+							collectUsage = false
+							break
+						}
+						if val.Name == "tenant" {
+							tenant = val.Value
+						}
+					}
+
+					if collectUsage {
+						usage.AddMetric(metrics, tenant, 1, int64(len(s.String())))
+					}
 				}
 			}
 
 			start := time.Now()
 			err = statement.Send()
 			ctx, _ = tag.New(ctx,
-				tag.Upsert(exporterKey, string(component.DataTypeMetrics.String())),
+				tag.Upsert(exporterKey, pipeline.SignalMetrics.String()),
 				tag.Upsert(tableKey, DISTRIBUTED_SAMPLES_TABLE_V4),
 			)
 			stats.Record(ctx, writeLatencyMillis.M(int64(time.Since(start).Milliseconds())))
@@ -433,6 +406,9 @@ func (ch *clickHouse) Write(ctx context.Context, data *prompb.WriteRequest, metr
 
 		if err != nil {
 			return err
+		}
+		for k, v := range metrics {
+			stats.RecordWithTags(ctx, []tag.Mutator{tag.Upsert(usage.TagTenantKey, k), tag.Upsert(usage.TagExporterIdKey, ch.exporterID.String())}, ExporterSigNozSentMetricPoints.M(int64(v.Count)), ExporterSigNozSentMetricPointsBytes.M(int64(v.Size)))
 		}
 	}
 
@@ -447,6 +423,12 @@ func (ch *clickHouse) Write(ctx context.Context, data *prompb.WriteRequest, metr
 			unixMilli := model.Now().Time().UnixMilli() / 3600000 * 3600000
 
 			for fingerprint, labels := range timeSeries {
+				key := fmt.Sprintf("%d:%d", fingerprint, unixMilli)
+				if item := ch.cache.Get(key); item != nil {
+					if value := item.Value(); value {
+						continue
+					}
+				}
 				encodedLabels := string(marshalLabels(labels, make([]byte, 0, 128)))
 				meta := metricNameToMeta[fingerprintToName[fingerprint][nameLabel]]
 				err = statement.Append(
@@ -464,12 +446,13 @@ func (ch *clickHouse) Write(ctx context.Context, data *prompb.WriteRequest, metr
 				if err != nil {
 					return err
 				}
+				ch.cache.Set(key, true, ttlcache.DefaultTTL)
 			}
 
 			start := time.Now()
 			err = statement.Send()
 			ctx, _ = tag.New(ctx,
-				tag.Upsert(exporterKey, string(component.DataTypeMetrics.String())),
+				tag.Upsert(exporterKey, pipeline.SignalMetrics.String()),
 				tag.Upsert(tableKey, DISTRIBUTED_TIME_SERIES_TABLE_V4),
 			)
 			stats.Record(ctx, writeLatencyMillis.M(int64(time.Since(start).Milliseconds())))
@@ -558,7 +541,7 @@ func (ch *clickHouse) Write(ctx context.Context, data *prompb.WriteRequest, metr
 		start := time.Now()
 		err = statement.Send()
 		ctx, _ = tag.New(ctx,
-			tag.Upsert(exporterKey, string(component.DataTypeMetrics.String())),
+			tag.Upsert(exporterKey, pipeline.SignalMetrics.String()),
 			tag.Upsert(tableKey, DISTRIBUTED_EXP_HIST_TABLE),
 		)
 		stats.Record(ctx, writeLatencyMillis.M(int64(time.Since(start).Milliseconds())))
