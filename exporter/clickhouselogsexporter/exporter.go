@@ -233,6 +233,9 @@ func (e *clickhouseLogsExporter) pushToClickhouse(ctx context.Context, ld plog.L
 
 		metrics := map[string]usage.Metric{}
 
+		var debugResourcesKey []string
+		var debugResourcesValue []string
+
 		for i := 0; i < ld.ResourceLogs().Len(); i++ {
 			logs := ld.ResourceLogs().At(i)
 			res := logs.Resource()
@@ -302,6 +305,8 @@ func (e *clickhouseLogsExporter) pushToClickhouse(ctx context.Context, ld plog.L
 					if err != nil {
 						return fmt.Errorf("StatementAppend:%w", err)
 					}
+					debugResourcesKey = append(debugResourcesKey, resources.StringKeys...)
+					debugResourcesValue = append(debugResourcesValue, resources.StringValues...)
 					e.ksuid = e.ksuid.Next()
 				}
 			}
@@ -318,6 +323,7 @@ func (e *clickhouseLogsExporter) pushToClickhouse(ctx context.Context, ld plog.L
 		if err != nil {
 			return fmt.Errorf("StatementSend:%w", err)
 		}
+		e.logger.Info("insert logs", zap.Int("records", ld.LogRecordCount()), zap.String("resources", fmt.Sprintf("%v", debugResourcesKey)), zap.String("resources_values", fmt.Sprintf("%v", debugResourcesValue)))
 		duration := time.Since(start)
 		e.logger.Debug("insert logs", zap.Int("records", ld.LogRecordCount()),
 			zap.String("cost", duration.String()))
