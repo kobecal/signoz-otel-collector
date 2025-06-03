@@ -231,6 +231,7 @@ func (a AggregateFunction) String() string {
 // Name (mandatory) is the name of the column.
 // Type (mandatory) is the type of the column.
 // Codec is the codec of the column.
+// Alias is the name of the column we want to reference in the schema definition.
 // Default is the default value/expression of the column. It is
 // user responsibility to ensure that the default value is valid
 // for the column type. The migrator will not validate the default
@@ -239,13 +240,15 @@ func (a AggregateFunction) String() string {
 // Settings is the settings of the column.
 // Comment is the comment of the column.
 type Column struct {
-	Name     string
-	Type     ColumnType
-	Codec    string
-	Default  string
-	TTL      string
-	Settings ColumnSettings
-	Comment  string
+	Name         string
+	Type         ColumnType
+	Codec        string
+	Alias        string
+	Default      string
+	Materialized string
+	TTL          string
+	Settings     ColumnSettings
+	Comment      string
 }
 
 func (c Column) ToSQL() string {
@@ -253,9 +256,17 @@ func (c Column) ToSQL() string {
 	sql.WriteString(c.Name)
 	sql.WriteString(" ")
 	sql.WriteString(c.Type.String())
+	if c.Alias != "" {
+		sql.WriteString(" ALIAS ")
+		sql.WriteString(c.Alias)
+	}
 	if c.Default != "" {
 		sql.WriteString(" DEFAULT ")
 		sql.WriteString(c.Default)
+	}
+	if c.Materialized != "" {
+		sql.WriteString(" MATERIALIZED ")
+		sql.WriteString(c.Materialized)
 	}
 	if c.Codec != "" {
 		sql.WriteString(" CODEC(")
