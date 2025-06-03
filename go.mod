@@ -2,6 +2,8 @@ module github.com/SigNoz/signoz-otel-collector
 
 go 1.23.0
 
+toolchain go1.23.9
+
 require (
 	github.com/ClickHouse/ch-go v0.63.1
 	github.com/ClickHouse/clickhouse-go/v2 v2.30.0

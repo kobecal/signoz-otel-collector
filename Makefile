@@ -36,6 +36,8 @@ test:
 build:
 	go build -o .build/${GOOS}-${GOARCH}/signoz-otel-collector ./cmd/signozotelcollector
 	go build -o .build/${GOOS}-${GOARCH}/signoz-schema-migrator ./cmd/signozschemamigrator
+	cp .build/${GOOS}-${GOARCH}/signoz-otel-collector /signoz-otel-collector
+	cp .build/${GOOS}-${GOARCH}/signoz-schema-migrator /signoz-schema-migrator
 
 .PHONY: amd64
 amd64:
