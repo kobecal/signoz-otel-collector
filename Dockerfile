@@ -6,7 +6,7 @@ RUN  go mod download  -x
 COPY    . .
 RUN make GOOS=linux GOARCH=amd64 build
 
-# RUN apk update && apk add bash curl gomplate
+RUN apk update && apk add bash curl gomplate
 # 将用户设置为root将用户设置为root
 USER root
 

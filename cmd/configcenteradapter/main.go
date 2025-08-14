@@ -27,13 +27,13 @@ func main() {
 
 	// Transform config to environment variables
 	for _, entry := range cfg.Extra {
-		// add debug log
-		if env == "testing" || env == "development" {
-			fmt.Printf("Setting environment variable %q to %d\n", entry.Key, len(entry.Value))
-		}
 		if !inKeyList(entry.Key) {
 			// Skip keys that are not in the list
 			continue
+		}
+		// add debug log
+		if env == "testing" || env == "development" {
+			fmt.Printf("Setting environment variable %q to %d\n", entry.Key, len(entry.Value))
 		}
 		// only support string values
 		if err := os.Setenv(entry.Key, entry.Value); err != nil {
