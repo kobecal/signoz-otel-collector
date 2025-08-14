@@ -16,8 +16,8 @@ RUN apt-get update && apt-get install -y curl \
 # 将用户设置为root将用户设置为root
 USER root
 
-COPY conf/otel-collector-config.yaml /conf/otel-collector-config.yaml
-COPY conf/otel-collector-opamp-config.yaml /conf/otel-collector-opamp-config.yaml
+COPY conf/otel-collector-config.yaml.tmpl /conf/otel-collector-config.yaml.tmpl
+COPY conf/otel-collector-opamp-config.yaml.tmpl /conf/otel-collector-opamp-config.yaml.tmpl
 COPY entrypoint.sh /entrypoint.sh
 
 RUN chmod +x /entrypoint.sh
