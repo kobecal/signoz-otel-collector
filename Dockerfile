@@ -6,7 +6,15 @@ RUN  go mod download  -x
 COPY    . .
 RUN make GOOS=linux GOARCH=amd64 build
 
-RUN apk update && apk add bash curl gomplate
+# 安装依赖（证书工具）
+RUN apk add --no-cache ca-certificates
+
+# 设置 Gomplate 版本
+ARG GOMPLATE_VERSION="v3.11.7"
+
+# 下载并安装 Gomplate
+RUN wget -O /usr/local/bin/gomplate https://github.com/hairyhenderson/gomplate/releases/download/${GOMPLATE_VERSION}/gomplate_linux-amd64 \
+    && chmod +x /usr/local/bin/gomplate
 # 将用户设置为root将用户设置为root
 USER root
 
