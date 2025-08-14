@@ -41,12 +41,6 @@ func main() {
 			os.Exit(1)
 		}
 	}
-	var err error
-	if env == "production" || env == "staging" {
-		err = os.Setenv("SIGNOZ_HOST", "p-signoz")
-	} else {
-		err = os.Setenv("SIGNOZ_HOST", "t-signoz")
-	}
 	// 将当前环境写入文件，否则无法在其他子进程中读取
 	file, err := os.Create("/tmp/env_vars")
 	if err != nil {
