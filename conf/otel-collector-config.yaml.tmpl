@@ -1,27 +1,27 @@
 exporters:
   clickhouselogsexporter:
-    dsn: tcp://${EXTERNAL_CH_USER}:${EXTERNAL_CH_PASSWORD}@${EXTERNAL_CH_ADDR}/${EXTERNAL_CH_LOG_DB}
+    dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
     timeout: 10s
     use_new_schema: true
   clickhousemetricswrite:
     disable_v2: true
-    endpoint: tcp://${EXTERNAL_CH_USER}:${EXTERNAL_CH_PASSWORD}@${EXTERNAL_CH_HOST}:${EXTERNAL_CH_TCP_PORT}/${EXTERNAL_CH_METRIC_DB}
+    endpoint: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/{{ .Env.EXTERNAL_CH_METRIC_DB }}
     resource_to_telemetry_conversion:
       enabled: true
     timeout: 15s
     write_ts_to_v4: true
   clickhousetraces:
-    datasource: tcp://${EXTERNAL_CH_USER}:${EXTERNAL_CH_PASSWORD}@${EXTERNAL_CH_HOST}:${EXTERNAL_CH_TCP_PORT}/${EXTERNAL_CH_TRACE_DB}
+    datasource: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/{{ .Env.EXTERNAL_CH_TRACE_DB }}
     low_cardinal_exception_grouping: false
     use_new_schema: true
   metadataexporter:
     cache:
       provider: in_memory
-    dsn: tcp://${env:EXTERNAL_CH_USER}:${env:EXTERNAL_CH_PASSWORD}@${env:EXTERNAL_CH_HOST}:${env:EXTERNAL_CH_TCP_PORT}/signoz_metadata
+    dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/signoz_metadata
     tenant_id: ${env:TENANT_ID}
     timeout: 10s
   signozclickhousemetrics:
-    dsn: tcp://${env:EXTERNAL_CH_USER}:${env:EXTERNAL_CH_PASSWORD}@${env:EXTERNAL_CH_HOST}:${env:EXTERNAL_CH_TCP_PORT}/${env:EXTERNAL_CH_METRIC_DB}
+    dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/{{ .Env.EXTERNAL_CH_METRIC_DB }}
     timeout: 45s
 extensions:
   health_check:
