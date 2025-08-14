@@ -13,6 +13,8 @@ USER root
 COPY conf/otel-collector-config.yaml /conf/otel-collector-config.yaml
 COPY conf/otel-collector-opamp-config.yaml /conf/otel-collector-opamp-config.yaml
 COPY entrypoint.sh /entrypoint.sh
+
+RUN chmod +x /entrypoint.sh
 # COPY .build/linux-amd64/signoz-otel-collector /signoz-otel-collector
 # COPY config/default-config.yaml /conf/otel-collector-config.yaml
 # COPY config/default-manager-config.yaml /conf/otel-collector-opamp-config.yaml
