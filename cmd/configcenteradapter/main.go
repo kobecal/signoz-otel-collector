@@ -31,6 +31,10 @@ func main() {
 		if env == "testing" || env == "development" {
 			fmt.Printf("Setting environment variable %q to %d\n", entry.Key, len(entry.Value))
 		}
+		if !inKeyList(entry.Key) {
+			// Skip keys that are not in the list
+			continue
+		}
 		// only support string values
 		if err := os.Setenv(entry.Key, entry.Value); err != nil {
 			fmt.Fprintf(os.Stderr, "Failed to set env var %q: %v\n", entry.Key, err)
@@ -54,4 +58,16 @@ func main() {
 	for _, env := range os.Environ() {
 		fmt.Fprintln(file, env)
 	}
+}
+
+func inKeyList(key string) bool {
+	keyList := []string{
+		"EXTERNAL_CH_PASSWORD",
+	}
+	for _, k := range keyList {
+		if k == key {
+			return true
+		}
+	}
+	return false
 }
