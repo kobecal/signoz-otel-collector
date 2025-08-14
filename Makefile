@@ -36,8 +36,11 @@ test:
 build:
 	go build -o .build/${GOOS}-${GOARCH}/signoz-otel-collector ./cmd/signozotelcollector
 	go build -o .build/${GOOS}-${GOARCH}/signoz-schema-migrator ./cmd/signozschemamigrator
+	go build -o .build/${GOOS}-${GOARCH}/config-center-adapter ./cmd/configcenteradapter
 	cp .build/${GOOS}-${GOARCH}/signoz-otel-collector /signoz-otel-collector
 	cp .build/${GOOS}-${GOARCH}/signoz-schema-migrator /signoz-schema-migrator
+	cp .build/${GOOS}-${GOARCH}/config-center-adapter /config-center-adapter
+	mkdir -p /conf
 
 .PHONY: amd64
 amd64:

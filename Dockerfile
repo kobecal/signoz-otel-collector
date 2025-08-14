@@ -6,9 +6,13 @@ RUN  go mod download  -x
 COPY    . .
 RUN make GOOS=linux GOARCH=amd64 build
 
+# RUN apk update && apk add bash curl gomplate
 # 将用户设置为root将用户设置为root
 USER root
 
+COPY conf/otel-collector-config.yaml /conf/otel-collector-config.yaml
+COPY conf/otel-collector-opamp-config.yaml /conf/otel-collector-opamp-config.yaml
+COPY entrypoint.sh /entrypoint.sh
 # COPY .build/linux-amd64/signoz-otel-collector /signoz-otel-collector
 # COPY config/default-config.yaml /conf/otel-collector-config.yaml
 # COPY config/default-manager-config.yaml /conf/otel-collector-opamp-config.yaml
@@ -20,5 +24,4 @@ EXPOSE 4317 4318
 RUN rm -rf /deploy/*
 
 # 设置入口点和默认命令
-ENTRYPOINT ["/signoz-collector"]
-CMD ["--config", "/conf/otel-collector-config.yaml", "--manager-config", "/conf/otel-collector-opamp-config.yaml"]
+ENTRYPOINT ["/entrypoint.sh"]
