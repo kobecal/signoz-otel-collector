@@ -14,9 +14,9 @@ type Config struct {
 }
 
 type ChConfig struct {
-	Host     string `mapstruture:"host"`
-	User     string `mapstruture:"user"`
-	Password string `mapstruture:"password"`
+	Host     string `mapstructure:"host"`
+	User     string `mapstructure:"user"`
+	Password string `mapstructure:"password"`
 }
 
 /*
@@ -25,6 +25,7 @@ type ChConfig struct {
 */
 func main() {
 	cfg := new(Config)
+	cfg.ChConfig = &ChConfig{}
 	if err := cc.Once(cfg); err != nil {
 		fmt.Fprintf(os.Stderr, "Failed to load config: %v\n", err)
 		os.Exit(1)
