@@ -9,7 +9,14 @@ import (
 )
 
 type Config struct {
-	Extra []*ccAPI.Entry `config:"*"`
+	ChConfig *ChConfig      `config:"db-auth.ch.infra"`
+	Extra    []*ccAPI.Entry `config:"*"`
+}
+
+type ChConfig struct {
+	Host     string `mapstruture:"host"`
+	User     string `mapstruture:"user"`
+	Password string `mapstruture:"password"`
 }
 
 /*
@@ -24,6 +31,15 @@ func main() {
 	}
 
 	env := os.Getenv("NODE_ENV")
+
+	if err := os.Setenv("EXTERNAL_CH_PASSWORD", cfg.ChConfig.Password); err != nil {
+		fmt.Fprintf(os.Stderr, "Failed to set env var %q: %v\n", "EXTERNAL_CH_PASSWORD", err)
+		os.Exit(1)
+	}
+	if err := os.Setenv("EXTERNAL_CH_USER", cfg.ChConfig.User); err != nil {
+		fmt.Fprintf(os.Stderr, "Failed to set env var %q: %v\n", "EXTERNAL_CH_USER", err)
+		os.Exit(1)
+	}
 
 	// Transform config to environment variables
 	for _, entry := range cfg.Extra {
