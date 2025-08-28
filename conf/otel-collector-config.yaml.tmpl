@@ -33,8 +33,8 @@ extensions:
 processors:
   memory_limiter:
     check_interval: 3s
-    limit_mib: 3072
-    spike_limit_mib: 2048
+    limit_mib: 3600
+    spike_limit_mib: 3000
   batch:
     send_batch_size: 100000
     timeout: 10s
