@@ -31,6 +31,10 @@ extensions:
   zpages:
     endpoint: localhost:55679
 processors:
+  memory_limiter:
+    check_interval: 3s
+    limit_mib: 3072
+    spike_limit_mib: 2048
   batch:
     send_batch_size: 100000
     timeout: 10s
@@ -93,6 +97,7 @@ service:
       - clickhouselogsexporter
       - metadataexporter
       processors:
+      - memory_limiter
       - batch
       receivers:
       - otlp
@@ -104,6 +109,7 @@ service:
       - metadataexporter
       - signozclickhousemetrics
       processors:
+      - memory_limiter
       - batch
       receivers:
       - otlp
@@ -112,6 +118,7 @@ service:
       - clickhousetraces
       - metadataexporter
       processors:
+      - memory_limiter
       - signozspanmetrics/delta
       - batch
       receivers:
