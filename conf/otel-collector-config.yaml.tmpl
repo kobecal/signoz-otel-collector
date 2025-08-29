@@ -32,9 +32,9 @@ extensions:
     endpoint: localhost:55679
 processors:
   memory_limiter:
-    check_interval: 3s
-    limit_mib: 3600
-    spike_limit_mib: 3000
+    check_interval: 1s
+    limit_mib: 4096
+    spike_limit_mib: 1024
   batch:
     send_batch_size: 100000
     timeout: 10s
