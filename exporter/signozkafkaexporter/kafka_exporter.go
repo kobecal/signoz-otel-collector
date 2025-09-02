@@ -110,6 +110,7 @@ func (e *kafkaLogsProducer) logsDataPusher(ctx context.Context, ld plog.Logs) er
 	kafkaTopicPrefix := getKafkaTopicPrefixFromClientMetadata(client.FromContext(ctx).Metadata)
 
 	kafkaTopic := fmt.Sprintf("%s_logs", kafkaTopicPrefix)
+	kafkaTopic = "ib-otel-logs-v1"
 	messages, err := e.marshaler.Marshal(ld, kafkaTopic)
 	if err != nil {
 		return consumererror.NewPermanent(err)
@@ -123,6 +124,7 @@ func (e *kafkaLogsProducer) logsDataPusher(ctx context.Context, ld plog.Logs) er
 				return kafkaErrors{len(prodErr), prodErr[0].Err.Error()}
 			}
 		}
+		e.logger.Error("Failed to deliver messages", zap.String("topic", kafkaTopic), zap.Int("logCount", ld.LogRecordCount()), zap.String("error", err.Error()))
 		return err
 	}
 	return nil

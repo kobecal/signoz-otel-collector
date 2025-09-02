@@ -9,8 +9,16 @@ import (
 )
 
 type Config struct {
-	ChConfig *ChConfig      `config:"db-auth.ch.infra"`
-	Extra    []*ccAPI.Entry `config:"*"`
+	ChConfig    *ChConfig      `config:"db-auth.ch.infra"`
+	KafkaConfig *KafkaConfig   `config:"db-auth.kafka.kafka-01.pltf-ib-otel-collector"`
+	Extra       []*ccAPI.Entry `config:"*"`
+}
+
+type KafkaConfig struct {
+	Host      string `mapstructure:"host"`
+	Username  string `mapstructure:"username"`
+	Password  string `mapstructure:"password"`
+	Mechanism string `mapstructure:"mechanism"`
 }
 
 type ChConfig struct {
@@ -33,13 +41,19 @@ func main() {
 
 	env := os.Getenv("NODE_ENV")
 
-	if err := os.Setenv("EXTERNAL_CH_PASSWORD", cfg.ChConfig.Password); err != nil {
-		fmt.Fprintf(os.Stderr, "Failed to set env var %q: %v\n", "EXTERNAL_CH_PASSWORD", err)
+	if cfg.ChConfig == nil {
+		fmt.Fprintf(os.Stderr, "Clickhouse config is nil\n")
 		os.Exit(1)
 	}
-	if err := os.Setenv("EXTERNAL_CH_USER", cfg.ChConfig.User); err != nil {
-		fmt.Fprintf(os.Stderr, "Failed to set env var %q: %v\n", "EXTERNAL_CH_USER", err)
+	if err := cfg.ChConfig.setEnv(); err != nil {
+		fmt.Fprintf(os.Stderr, "Failed to set clickhouse config: %v\n", err)
 		os.Exit(1)
+	}
+	if cfg.KafkaConfig != nil {
+		if err := cfg.KafkaConfig.setEnv(); err != nil {
+			fmt.Fprintf(os.Stderr, "Failed to set kafka config: %v\n", err)
+			os.Exit(1)
+		}
 	}
 
 	// Transform config to environment variables
@@ -69,6 +83,32 @@ func main() {
 	for _, env := range os.Environ() {
 		fmt.Fprintln(file, env)
 	}
+}
+
+func (cfg *ChConfig) setEnv() error {
+	if err := os.Setenv("EXTERNAL_CH_PASSWORD", cfg.Password); err != nil {
+		return fmt.Errorf("failed to set env var %q: %w", "EXTERNAL_CH_PASSWORD", err)
+	}
+	if err := os.Setenv("EXTERNAL_CH_USER", cfg.User); err != nil {
+		return fmt.Errorf("failed to set env var %q: %w", "EXTERNAL_CH_USER", err)
+	}
+	return nil
+}
+
+func (cfg *KafkaConfig) setEnv() error {
+	if err := os.Setenv("KAFKA_HOST", cfg.Host); err != nil {
+		return fmt.Errorf("failed to set env var %q: %w", "KAFKA_HOST", err)
+	}
+	if err := os.Setenv("KAFKA_USERNAME", cfg.Username); err != nil {
+		return fmt.Errorf("failed to set env var %q: %w", "KAFKA_USERNAME", err)
+	}
+	if err := os.Setenv("KAFKA_PASSWORD", cfg.Password); err != nil {
+		return fmt.Errorf("failed to set env var %q: %w", "KAFKA_PASSWORD", err)
+	}
+	if err := os.Setenv("KAFKA_MECHANISM", cfg.Mechanism); err != nil {
+		return fmt.Errorf("failed to set env var %q: %w", "KAFKA_MECHANISM", err)
+	}
+	return nil
 }
 
 func inKeyList(key string) bool {

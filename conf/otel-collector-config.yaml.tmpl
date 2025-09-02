@@ -18,11 +18,23 @@ exporters:
     cache:
       provider: in_memory
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/signoz_metadata
-    tenant_id: ${env:TENANT_ID}
     timeout: 10s
   signozclickhousemetrics:
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/{{ .Env.EXTERNAL_CH_METRIC_DB }}
     timeout: 45s
+  signozkafkaexporter/logs:
+    topic: ib-otel-logs-v1
+    brokers: [{{ .Env.KAFKA_HOST }}]
+    auth:
+      sasl:
+        mechanism: {{ .Env.KAFKA_MECHANISM }}
+        username: {{ .Env.KAFKA_USERNAME }}
+        password: {{ .Env.KAFKA_PASSWORD }}
+    metadata:
+      retry:
+        max: 5
+        backoff: 6s
+    encoding: otlp_proto
 extensions:
   health_check:
     endpoint: 0.0.0.0:13133
@@ -86,16 +98,36 @@ receivers:
         max_recv_msg_size_mib: 16
       http:
         endpoint: 0.0.0.0:4318
+  signozkafkareceiver/logs:
+    topic: ib-otel-logs-v1
+    brokers: [{{ .Env.KAFKA_HOST }}]
+    group_id: cg-ib-otel-logs-v1
+    initial_offset: earliest
+    auth:
+      sasl:
+        mechanism: {{ .Env.KAFKA_MECHANISM }}
+        username: {{ .Env.KAFKA_USERNAME }}
+        password: {{ .Env.KAFKA_PASSWORD }}
+    metadata:
+        retry:
+          max: 5
+          backoff: 6s
+    sarama_consumer_config:
+      fetch_min_bytes: 1024
+      fetch_default_bytes: 1048576
+      fetch_max_bytes: 52428800
+      max_processing_time: 3s
+      messages_channel_size: 1024
+      consumer_group_session_timeout: 30s
 service:
   extensions:
   - health_check
   - zpages
   - pprof
   pipelines:
-    logs:
+    logs/ingestion:
       exporters:
-      - clickhouselogsexporter
-      - metadataexporter
+      - signozkafkaexporter/logs
       processors:
       - memory_limiter
       - batch
@@ -103,6 +135,14 @@ service:
       - otlp
       - httplogreceiver/heroku
       - httplogreceiver/json
+    logs/consuming:
+      exporters:
+      - clickhouselogsexporter
+      - metadataexporter
+      processors:
+      - batch
+      receivers:
+      - signozkafkareceiver/logs
     metrics:
       exporters:
       - clickhousemetricswrite
