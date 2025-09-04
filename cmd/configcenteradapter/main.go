@@ -14,6 +14,57 @@ type Config struct {
 	Extra       []*ccAPI.Entry `config:"*"`
 }
 
+type TestingConfig struct {
+	ChConfig    *ChConfig      `config:"db-auth.ch.infra"`
+	KafkaConfig *KafkaConfig   `config:"db-auth.kafka.kafka-01.pltf-ib-otel-collector"`
+	Extra       []*ccAPI.Entry `config:"*"`
+}
+
+type ProductionConfig struct {
+	ChConfig    *ChConfig      `config:"db-auth.ch.infra"`
+	KafkaConfig *KafkaConfig   `config:"db-auth.kafka.infra-vector.pltf-ib-otel-collector"`
+	Extra       []*ccAPI.Entry `config:"*"`
+}
+
+func (c *TestingConfig) toConfig() Config {
+	return Config{
+		ChConfig:    c.ChConfig,
+		KafkaConfig: c.KafkaConfig,
+		Extra:       c.Extra,
+	}
+}
+
+func (c *TestingConfig) setPointer() {
+	if c.ChConfig == nil {
+		c.ChConfig = &ChConfig{}
+	}
+	if c.KafkaConfig == nil {
+		c.KafkaConfig = &KafkaConfig{}
+	}
+}
+
+func (c *ProductionConfig) toConfig() Config {
+	return Config{
+		ChConfig:    c.ChConfig,
+		KafkaConfig: c.KafkaConfig,
+		Extra:       c.Extra,
+	}
+}
+
+func (c *ProductionConfig) setPointer() {
+	if c.ChConfig == nil {
+		c.ChConfig = &ChConfig{}
+	}
+	if c.KafkaConfig == nil {
+		c.KafkaConfig = &KafkaConfig{}
+	}
+}
+
+type ConfigTransformer interface {
+	toConfig() Config
+	setPointer()
+}
+
 type KafkaConfig struct {
 	Host      string `mapstructure:"host"`
 	Username  string `mapstructure:"username"`
@@ -32,14 +83,19 @@ type ChConfig struct {
 2. transform config to environment variables
 */
 func main() {
-	cfg := new(Config)
-	cfg.ChConfig = &ChConfig{}
-	if err := cc.Once(cfg); err != nil {
+	env := os.Getenv("NODE_ENV")
+	var cfgt ConfigTransformer
+	if env == "staging" || env == "production" {
+		cfgt = new(ProductionConfig)
+	} else {
+		cfgt = new(TestingConfig)
+	}
+	cfgt.setPointer()
+	if err := cc.Once(cfgt); err != nil {
 		fmt.Fprintf(os.Stderr, "Failed to load config: %v\n", err)
 		os.Exit(1)
 	}
-
-	env := os.Getenv("NODE_ENV")
+	cfg := cfgt.toConfig()
 
 	if cfg.ChConfig == nil {
 		fmt.Fprintf(os.Stderr, "Clickhouse config is nil\n")
