@@ -124,7 +124,6 @@ func (e *kafkaLogsProducer) logsDataPusher(ctx context.Context, ld plog.Logs) er
 				return kafkaErrors{len(prodErr), prodErr[0].Err.Error()}
 			}
 		}
-		e.logger.Error("Failed to deliver messages", zap.String("topic", kafkaTopic), zap.Int("logCount", ld.LogRecordCount()), zap.String("error", err.Error()))
 		return err
 	}
 	return nil

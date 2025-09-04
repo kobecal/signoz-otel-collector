@@ -192,7 +192,6 @@ func (s *serverClient) Stop(ctx context.Context) error {
 
 // onMessageFuncHandler is the callback function that is called when the Opamp client receives a message from the Opamp server
 func (s *serverClient) onMessageFuncHandler(ctx context.Context, msg *types.MessageData) {
-	s.logger.Info("Received message from server", zap.Any("msg", msg))
 	if msg.RemoteConfig != nil {
 		s.mux.Lock()
 		s.receivedInitialConfig = true
