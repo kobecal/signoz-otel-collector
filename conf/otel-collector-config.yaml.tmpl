@@ -48,7 +48,7 @@ processors:
     limit_mib: 5096
     spike_limit_mib: 1024
   batch:
-    send_batch_size: 500
+    send_batch_size: 50
     timeout: 1s
   batch/consuming:
     send_batch_size: 20000
@@ -153,7 +153,7 @@ service:
       - signozclickhousemetrics
       processors:
       - memory_limiter
-      - batch
+      - batch/consuming
       receivers:
       - otlp
     traces:
@@ -163,7 +163,7 @@ service:
       processors:
       - memory_limiter
       - signozspanmetrics/delta
-      - batch
+      - batch/consuming
       receivers:
       - otlp
       - jaeger
