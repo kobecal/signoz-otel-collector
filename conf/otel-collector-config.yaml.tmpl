@@ -48,7 +48,10 @@ processors:
     limit_mib: 5096
     spike_limit_mib: 1024
   batch:
-    send_batch_size: 100000
+    send_batch_size: 10000
+    timeout: 3s
+  batch/consuming:
+    send_batch_size: 50000
     timeout: 10s
   signozspanmetrics/delta:
     aggregation_temporality: AGGREGATION_TEMPORALITY_DELTA
@@ -125,7 +128,7 @@ service:
   - zpages
   - pprof
   pipelines:
-    logs/ingestion:
+    logs:
       exporters:
       - signozkafkaexporter/logs
       processors:
@@ -140,7 +143,7 @@ service:
       - clickhouselogsexporter
       - metadataexporter
       processors:
-      - batch
+      - batch/consuming
       receivers:
       - signozkafkareceiver/logs
     metrics:
