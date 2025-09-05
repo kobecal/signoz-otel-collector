@@ -47,13 +47,13 @@ extensions:
 processors:
   memory_limiter:
     check_interval: 1s
-    limit_mib: 3096
-    spike_limit_mib: 512
+    limit_mib: 3072
+    spike_limit_mib: 1024
   batch:
-    send_batch_size: 50
+    send_batch_size: 10
     timeout: 1s
   batch/consuming:
-    send_batch_size: 10000
+    send_batch_size: 20000
     timeout: 5s
   signozspanmetrics/delta:
     aggregation_temporality: AGGREGATION_TEMPORALITY_DELTA
