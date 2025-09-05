@@ -469,8 +469,9 @@ func (e *clickhouseLogsExporter) pushToClickhouse(ctx context.Context, ld plog.L
 			}
 		}
 
+		newCtx := context.Background()
 		insertResourcesStmtV2, err = e.db.PrepareBatch(
-			ctx,
+			newCtx,
 			fmt.Sprintf("INSERT INTO %s.%s", databaseName, distributedLogsResourceV2),
 			driver.WithReleaseConnection(),
 		)
