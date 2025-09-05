@@ -35,6 +35,8 @@ exporters:
         max: 5
         backoff: 6s
     encoding: otlp_proto
+    producer:
+      compression: zstd
 extensions:
   health_check:
     endpoint: 0.0.0.0:13133
