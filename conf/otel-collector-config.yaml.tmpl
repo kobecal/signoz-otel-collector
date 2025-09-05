@@ -37,6 +37,7 @@ exporters:
     encoding: otlp_proto
     producer:
       compression: snappy
+      max_message_bytes: 5000000
 extensions:
   health_check:
     endpoint: 0.0.0.0:13133
@@ -50,7 +51,7 @@ processors:
     limit_mib: 4096
     spike_limit_mib: 1024
   batch:
-    send_batch_size: 5
+    send_batch_size: 20
     timeout: 1s
   batch/consuming:
     send_batch_size: 20000
