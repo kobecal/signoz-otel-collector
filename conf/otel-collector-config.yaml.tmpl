@@ -36,7 +36,7 @@ exporters:
         backoff: 6s
     encoding: otlp_proto
     producer:
-      compression: zstd
+      compression: snappy
 extensions:
   health_check:
     endpoint: 0.0.0.0:13133
