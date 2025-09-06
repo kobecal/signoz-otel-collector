@@ -3,6 +3,14 @@ exporters:
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
     timeout: 10s
     use_new_schema: true
+  clickhouselogsexporter/node1:
+    dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR_1 }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
+    timeout: 10s
+    use_new_schema: true
+  clickhouselogsexporter/node2:
+    dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR_2 }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
+    timeout: 10s
+    use_new_schema: true
   clickhousemetricswrite:
     disable_v2: true
     endpoint: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/{{ .Env.EXTERNAL_CH_METRIC_DB }}
@@ -125,6 +133,48 @@ receivers:
       max_processing_time: 3s
       messages_channel_size: 1024
       consumer_group_session_timeout: 30s
+  signozkafkareceiver/logs1:
+    topic: ib-otel-logs-v1
+    brokers: [{{ .Env.KAFKA_HOST }}]
+    group_id: cg-ib-otel-logs-v1
+    initial_offset: earliest
+    auth:
+      sasl:
+        mechanism: {{ .Env.KAFKA_MECHANISM }}
+        username: {{ .Env.KAFKA_USERNAME }}
+        password: {{ .Env.KAFKA_PASSWORD }}
+    metadata:
+        retry:
+          max: 5
+          backoff: 6s
+    sarama_consumer_config:
+      fetch_min_bytes: 1024
+      fetch_default_bytes: 1048576
+      fetch_max_bytes: 52428800
+      max_processing_time: 3s
+      messages_channel_size: 1024
+      consumer_group_session_timeout: 30s
+  signozkafkareceiver/logs2:
+    topic: ib-otel-logs-v1
+    brokers: [{{ .Env.KAFKA_HOST }}]
+    group_id: cg-ib-otel-logs-v1
+    initial_offset: earliest
+    auth:
+      sasl:
+        mechanism: {{ .Env.KAFKA_MECHANISM }}
+        username: {{ .Env.KAFKA_USERNAME }}
+        password: {{ .Env.KAFKA_PASSWORD }}
+    metadata:
+        retry:
+          max: 5
+          backoff: 6s
+    sarama_consumer_config:
+      fetch_min_bytes: 1024
+      fetch_default_bytes: 1048576
+      fetch_max_bytes: 52428800
+      max_processing_time: 3s
+      messages_channel_size: 1024
+      consumer_group_session_timeout: 30s
 service:
   extensions:
   - health_check
@@ -149,6 +199,22 @@ service:
       - batch/consuming
       receivers:
       - signozkafkareceiver/logs
+    logs/consuming1:
+      exporters:
+      - clickhouselogsexporter/node1
+      - metadataexporter
+      processors:
+      - batch/consuming
+      receivers:
+      - signozkafkareceiver/logs1
+    logs/consuming2:
+      exporters:
+      - clickhouselogsexporter/node2
+      - metadataexporter
+      processors:
+      - batch/consuming
+      receivers:
+      - signozkafkareceiver/logs2
     metrics:
       exporters:
       - clickhousemetricswrite
