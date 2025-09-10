@@ -123,6 +123,8 @@ func main() {
 			fmt.Fprintf(os.Stderr, "Failed to set logs clickhouse config: %v\n", err)
 			os.Exit(1)
 		}
+	} else {
+		fmt.Println("LogsChConfig is nil, skip setting logs cluster env")
 	}
 	err := setClusterMigrationEnv()
 	if err != nil {
@@ -173,6 +175,7 @@ func setClusterMigrationEnv() error {
 }
 
 func (cfg *ChConfig) setLogsClusterEnv() error {
+	fmt.Println("Setting logs cluster clickhouse config", len(cfg.Password), cfg.User)
 	if err := os.Setenv("LOGS_CLUSTER_CH_PASSWORD", cfg.Password); err != nil {
 		return fmt.Errorf("failed to set env var %q: %w", "LOGS_CLUSTER_CH_PASSWORD", err)
 	}
