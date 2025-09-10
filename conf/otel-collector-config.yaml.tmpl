@@ -3,26 +3,50 @@ exporters:
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
     timeout: 10s
     use_new_schema: true
+    sending_queue:
+      enabled: true
+      num_consumers: 10
+      queue_size: 10000
   clickhouselogsexporter/node1:
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR_1 }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
     timeout: 10s
     use_new_schema: true
+    sending_queue:
+      enabled: true
+      num_consumers: 10
+      queue_size: 10000
   clickhouselogsexporter/node2:
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR_2 }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
     timeout: 10s
     use_new_schema: true
+    sending_queue:
+      enabled: true
+      num_consumers: 10
+      queue_size: 10000
   clickhouselogsexporter/logs1:
     dsn: tcp://{{ .Env.LOGS_CLUSTER_CH_USER }}:{{ .Env.LOGS_CLUSTER_CH_PASSWORD }}@{{ .Env.LOGS_CLUSTER_CH_ADDR }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
     timeout: 10s
     use_new_schema: true
+    sending_queue:
+      enabled: true
+      num_consumers: 10
+      queue_size: 10000
   clickhouselogsexporter/logs2:
     dsn: tcp://{{ .Env.LOGS_CLUSTER_CH_USER }}:{{ .Env.LOGS_CLUSTER_CH_PASSWORD }}@{{ .Env.LOGS_CLUSTER_CH_ADDR_1 }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
     timeout: 10s
     use_new_schema: true
+    sending_queue:
+      enabled: true
+      num_consumers: 10
+      queue_size: 10000
   clickhouselogsexporter/logs3:
     dsn: tcp://{{ .Env.LOGS_CLUSTER_CH_USER }}:{{ .Env.LOGS_CLUSTER_CH_PASSWORD }}@{{ .Env.LOGS_CLUSTER_CH_ADDR_2 }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
     timeout: 10s
     use_new_schema: true
+    sending_queue:
+      enabled: true
+      num_consumers: 10
+      queue_size: 10000
   clickhousemetricswrite:
     disable_v2: true
     endpoint: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/{{ .Env.EXTERNAL_CH_METRIC_DB }}
@@ -79,8 +103,8 @@ processors:
     send_batch_size: 20
     timeout: 1s
   batch/consuming:
-    send_batch_size: 20000
-    timeout: 5s
+    send_batch_size: 50000
+    timeout: 8s
   signozspanmetrics/delta:
     aggregation_temporality: AGGREGATION_TEMPORALITY_DELTA
     dimensions:
