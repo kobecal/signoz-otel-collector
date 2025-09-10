@@ -10,14 +10,14 @@ import (
 
 type Config struct {
 	ChConfig     *ChConfig      `config:"db-auth.ch.infra"`
-	LogsChConfig *ChConfig      `config:"-"`
+	LogsChConfig *ChConfig      `config:"db-auth.ch.pltf-ib-otel-collector"`
 	KafkaConfig  *KafkaConfig   `config:"db-auth.kafka.kafka-01.pltf-ib-otel-collector"`
 	Extra        []*ccAPI.Entry `config:"*"`
 }
 
 type TestingConfig struct {
 	ChConfig     *ChConfig      `config:"db-auth.ch.infra"`
-	LogsChConfig *ChConfig      `config:"-"`
+	LogsChConfig *ChConfig      `config:"db-auth.ch.pltf-ib-otel-collector"`
 	KafkaConfig  *KafkaConfig   `config:"db-auth.kafka.kafka-01.pltf-ib-otel-collector"`
 	Extra        []*ccAPI.Entry `config:"*"`
 }
