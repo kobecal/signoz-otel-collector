@@ -9,28 +9,32 @@ import (
 )
 
 type Config struct {
-	ChConfig    *ChConfig      `config:"db-auth.ch.infra"`
-	KafkaConfig *KafkaConfig   `config:"db-auth.kafka.kafka-01.pltf-ib-otel-collector"`
-	Extra       []*ccAPI.Entry `config:"*"`
+	ChConfig     *ChConfig      `config:"db-auth.ch.infra"`
+	LogsChConfig *ChConfig      `config:"-"`
+	KafkaConfig  *KafkaConfig   `config:"db-auth.kafka.kafka-01.pltf-ib-otel-collector"`
+	Extra        []*ccAPI.Entry `config:"*"`
 }
 
 type TestingConfig struct {
-	ChConfig    *ChConfig      `config:"db-auth.ch.infra"`
-	KafkaConfig *KafkaConfig   `config:"db-auth.kafka.kafka-01.pltf-ib-otel-collector"`
-	Extra       []*ccAPI.Entry `config:"*"`
+	ChConfig     *ChConfig      `config:"db-auth.ch.infra"`
+	LogsChConfig *ChConfig      `config:"-"`
+	KafkaConfig  *KafkaConfig   `config:"db-auth.kafka.kafka-01.pltf-ib-otel-collector"`
+	Extra        []*ccAPI.Entry `config:"*"`
 }
 
 type ProductionConfig struct {
-	ChConfig    *ChConfig      `config:"db-auth.ch.infra"`
-	KafkaConfig *KafkaConfig   `config:"db-auth.kafka.infra-vector.pltf-ib-otel-collector"`
-	Extra       []*ccAPI.Entry `config:"*"`
+	ChConfig     *ChConfig      `config:"db-auth.ch.infra"`
+	LogsChConfig *ChConfig      `config:"db-auth.ch.pltf-ib-otel-collector"`
+	KafkaConfig  *KafkaConfig   `config:"db-auth.kafka.infra-vector.pltf-ib-otel-collector"`
+	Extra        []*ccAPI.Entry `config:"*"`
 }
 
 func (c *TestingConfig) toConfig() Config {
 	return Config{
-		ChConfig:    c.ChConfig,
-		KafkaConfig: c.KafkaConfig,
-		Extra:       c.Extra,
+		ChConfig:     c.ChConfig,
+		LogsChConfig: c.LogsChConfig,
+		KafkaConfig:  c.KafkaConfig,
+		Extra:        c.Extra,
 	}
 }
 
@@ -57,6 +61,9 @@ func (c *ProductionConfig) setPointer() {
 	}
 	if c.KafkaConfig == nil {
 		c.KafkaConfig = &KafkaConfig{}
+	}
+	if c.LogsChConfig == nil {
+		c.LogsChConfig = &ChConfig{}
 	}
 }
 
@@ -111,6 +118,17 @@ func main() {
 			os.Exit(1)
 		}
 	}
+	if cfg.LogsChConfig != nil {
+		if err := cfg.LogsChConfig.setLogsClusterEnv(); err != nil {
+			fmt.Fprintf(os.Stderr, "Failed to set logs clickhouse config: %v\n", err)
+			os.Exit(1)
+		}
+	}
+	err := setClusterMigrationEnv()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Failed to set cluster migration env: %v\n", err)
+		os.Exit(1)
+	}
 
 	// Transform config to environment variables
 	for _, entry := range cfg.Extra {
@@ -139,6 +157,29 @@ func main() {
 	for _, env := range os.Environ() {
 		fmt.Fprintln(file, env)
 	}
+}
+
+func setClusterMigrationEnv() error {
+	if err := os.Setenv("LOGS_CLUSTER_CH_ADDR", "10.128.64.53:9000,10.128.64.54:9000,10.128.64.59:9000"); err != nil {
+		return fmt.Errorf("failed to set env var %q: %w", "LOGS_CLUSTER_CH_ADDR", err)
+	}
+	if err := os.Setenv("LOGS_CLUSTER_CH_ADDR_1", "10.128.64.54:9000,10.128.64.53:9000,10.128.64.59:9000"); err != nil {
+		return fmt.Errorf("failed to set env var %q: %w", "LOGS_CLUSTER_CH_ADD_1", err)
+	}
+	if err := os.Setenv("LOGS_CLUSTER_CH_ADDR_2", "10.128.64.59:9000,10.128.64.53:9000,10.128.64.54:9000"); err != nil {
+		return fmt.Errorf("failed to set env var %q: %w", "LOGS_CLUSTER_CH_ADDR_2", err)
+	}
+	return nil
+}
+
+func (cfg *ChConfig) setLogsClusterEnv() error {
+	if err := os.Setenv("LOGS_CLUSTER_CH_PASSWORD", cfg.Password); err != nil {
+		return fmt.Errorf("failed to set env var %q: %w", "LOGS_CLUSTER_CH_PASSWORD", err)
+	}
+	if err := os.Setenv("LOGS_CLUSTER_CH_USER", cfg.User); err != nil {
+		return fmt.Errorf("failed to set env var %q: %w", "LOGS_CLUSTER_CH_USER", err)
+	}
+	return nil
 }
 
 func (cfg *ChConfig) setEnv() error {

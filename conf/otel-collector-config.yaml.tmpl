@@ -11,6 +11,18 @@ exporters:
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR_2 }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
     timeout: 10s
     use_new_schema: true
+  clickhouselogsexporter/logs1:
+    dsn: tcp://{{ .Env.LOGS_CLUSTER_CH_USER }}:{{ .Env.LOGS_CLUSTER_CH_PASSWORD }}@{{ .Env.LOGS_CLUSTER_CH_ADDR }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
+    timeout: 10s
+    use_new_schema: true
+  clickhouselogsexporter/logs2:
+    dsn: tcp://{{ .Env.LOGS_CLUSTER_CH_USER }}:{{ .Env.LOGS_CLUSTER_CH_PASSWORD }}@{{ .Env.LOGS_CLUSTER_CH_ADDR_1 }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
+    timeout: 10s
+    use_new_schema: true
+  clickhouselogsexporter/logs3:
+    dsn: tcp://{{ .Env.LOGS_CLUSTER_CH_USER }}:{{ .Env.LOGS_CLUSTER_CH_PASSWORD }}@{{ .Env.LOGS_CLUSTER_CH_ADDR_2 }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
+    timeout: 10s
+    use_new_schema: true
   clickhousemetricswrite:
     disable_v2: true
     endpoint: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/{{ .Env.EXTERNAL_CH_METRIC_DB }}
@@ -26,6 +38,11 @@ exporters:
     cache:
       provider: in_memory
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/signoz_metadata
+    timeout: 10s
+  metadataexporter/logscluster:
+    cache:
+      provider: in_memory
+    dsn: tcp://{{ .Env.LOGS_CLUSTER_CH_USER }}:{{ .Env.LOGS_CLUSTER_CH_PASSWORD }}@{{ .Env.LOGS_CLUSTER_CH_ADDR_2 }}/signoz_metadata
     timeout: 10s
   signozclickhousemetrics:
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/{{ .Env.EXTERNAL_CH_METRIC_DB }}
@@ -195,6 +212,8 @@ service:
       exporters:
       - clickhouselogsexporter
       - metadataexporter
+      - clickhouselogsexporter/logs1
+      - metadataexporter/logscluster
       processors:
       - batch/consuming
       receivers:
@@ -203,6 +222,8 @@ service:
       exporters:
       - clickhouselogsexporter/node1
       - metadataexporter
+      - clickhouselogsexporter/logs2
+      - metadataexporter/logscluster
       processors:
       - batch/consuming
       receivers:
@@ -211,6 +232,8 @@ service:
       exporters:
       - clickhouselogsexporter/node2
       - metadataexporter
+      - clickhouselogsexporter/logs3
+      - metadataexporter/logscluster
       processors:
       - batch/consuming
       receivers:
