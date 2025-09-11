@@ -3,50 +3,26 @@ exporters:
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
     timeout: 10s
     use_new_schema: true
-    sending_queue:
-      enabled: true
-      num_consumers: 10
-      queue_size: 10000
   clickhouselogsexporter/node1:
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR_1 }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
     timeout: 10s
     use_new_schema: true
-    sending_queue:
-      enabled: true
-      num_consumers: 10
-      queue_size: 10000
   clickhouselogsexporter/node2:
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR_2 }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
     timeout: 10s
     use_new_schema: true
-    sending_queue:
-      enabled: true
-      num_consumers: 10
-      queue_size: 10000
   clickhouselogsexporter/logs1:
     dsn: tcp://{{ .Env.LOGS_CLUSTER_CH_USER }}:{{ .Env.LOGS_CLUSTER_CH_PASSWORD }}@{{ .Env.LOGS_CLUSTER_CH_ADDR }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
     timeout: 10s
     use_new_schema: true
-    sending_queue:
-      enabled: true
-      num_consumers: 10
-      queue_size: 10000
   clickhouselogsexporter/logs2:
     dsn: tcp://{{ .Env.LOGS_CLUSTER_CH_USER }}:{{ .Env.LOGS_CLUSTER_CH_PASSWORD }}@{{ .Env.LOGS_CLUSTER_CH_ADDR_1 }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
     timeout: 10s
     use_new_schema: true
-    sending_queue:
-      enabled: true
-      num_consumers: 10
-      queue_size: 10000
   clickhouselogsexporter/logs3:
     dsn: tcp://{{ .Env.LOGS_CLUSTER_CH_USER }}:{{ .Env.LOGS_CLUSTER_CH_PASSWORD }}@{{ .Env.LOGS_CLUSTER_CH_ADDR_2 }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
     timeout: 10s
     use_new_schema: true
-    sending_queue:
-      enabled: true
-      num_consumers: 10
-      queue_size: 10000
   clickhousemetricswrite:
     disable_v2: true
     endpoint: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/{{ .Env.EXTERNAL_CH_METRIC_DB }}
@@ -99,12 +75,16 @@ processors:
     check_interval: 1s
     limit_mib: 4096
     spike_limit_mib: 1024
+  memory_limiter/consuming:
+    check_interval: 1s
+    limit_mib: 3072
+    spike_limit_mib: 1024
   batch:
     send_batch_size: 20
     timeout: 1s
   batch/consuming:
     send_batch_size: 50000
-    timeout: 8s
+    timeout: 10s
   signozspanmetrics/delta:
     aggregation_temporality: AGGREGATION_TEMPORALITY_DELTA
     dimensions:
@@ -169,11 +149,11 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1024
-      fetch_default_bytes: 1048576
-      fetch_max_bytes: 52428800
-      max_processing_time: 3s
-      messages_channel_size: 1024
-      consumer_group_session_timeout: 30s
+      fetch_default_bytes: 51200
+      fetch_max_bytes: 512000
+      max_processing_time: 15s
+      messages_channel_size: 20
+      consumer_group_session_timeout: 60s
   signozkafkareceiver/logs1:
     topic: ib-otel-logs-v1
     brokers: [{{ .Env.KAFKA_HOST }}]
@@ -190,11 +170,11 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1024
-      fetch_default_bytes: 1048576
-      fetch_max_bytes: 52428800
-      max_processing_time: 3s
-      messages_channel_size: 1024
-      consumer_group_session_timeout: 30s
+      fetch_default_bytes: 51200
+      fetch_max_bytes: 512000
+      max_processing_time: 15s
+      messages_channel_size: 20
+      consumer_group_session_timeout: 60s
   signozkafkareceiver/logs2:
     topic: ib-otel-logs-v1
     brokers: [{{ .Env.KAFKA_HOST }}]
@@ -211,11 +191,74 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1024
-      fetch_default_bytes: 1048576
-      fetch_max_bytes: 52428800
-      max_processing_time: 3s
-      messages_channel_size: 1024
-      consumer_group_session_timeout: 30s
+      fetch_default_bytes: 51200
+      fetch_max_bytes: 512000
+      max_processing_time: 15s
+      messages_channel_size: 20
+      consumer_group_session_timeout: 60s
+  signozkafkareceiver/logscluster1:
+    topic: ib-otel-logs-v1
+    brokers: [{{ .Env.KAFKA_HOST }}]
+    group_id: cg-ib-otel-logs-v2
+    initial_offset: earliest
+    auth:
+      sasl:
+        mechanism: {{ .Env.KAFKA_MECHANISM }}
+        username: {{ .Env.KAFKA_USERNAME }}
+        password: {{ .Env.KAFKA_PASSWORD }}
+    metadata:
+        retry:
+          max: 5
+          backoff: 6s
+    sarama_consumer_config:
+      fetch_min_bytes: 1024
+      fetch_default_bytes: 51200
+      fetch_max_bytes: 512000
+      max_processing_time: 15s
+      messages_channel_size: 20
+      consumer_group_session_timeout: 60s
+  signozkafkareceiver/logscluster2:
+    topic: ib-otel-logs-v1
+    brokers: [{{ .Env.KAFKA_HOST }}]
+    group_id: cg-ib-otel-logs-v2
+    initial_offset: earliest
+    auth:
+      sasl:
+        mechanism: {{ .Env.KAFKA_MECHANISM }}
+        username: {{ .Env.KAFKA_USERNAME }}
+        password: {{ .Env.KAFKA_PASSWORD }}
+    metadata:
+        retry:
+          max: 5
+          backoff: 6s
+    sarama_consumer_config:
+      fetch_min_bytes: 1024
+      fetch_default_bytes: 51200
+      fetch_max_bytes: 512000
+      max_processing_time: 15s
+      messages_channel_size: 20
+      consumer_group_session_timeout: 60s
+  signozkafkareceiver/logscluster3:
+    topic: ib-otel-logs-v1
+    brokers: [{{ .Env.KAFKA_HOST }}]
+    group_id: cg-ib-otel-logs-v2
+    initial_offset: earliest
+    auth:
+      sasl:
+        mechanism: {{ .Env.KAFKA_MECHANISM }}
+        username: {{ .Env.KAFKA_USERNAME }}
+        password: {{ .Env.KAFKA_PASSWORD }}
+    metadata:
+        retry:
+          max: 5
+          backoff: 6s
+    sarama_consumer_config:
+      fetch_min_bytes: 1024
+      fetch_default_bytes: 51200
+      fetch_max_bytes: 512000
+      max_processing_time: 15s
+      messages_channel_size: 20
+      consumer_group_session_timeout: 60s
 service:
   extensions:
   - health_check
@@ -236,9 +279,8 @@ service:
       exporters:
       - clickhouselogsexporter
       - metadataexporter
-      - clickhouselogsexporter/logs1
-      - metadataexporter/logscluster
       processors:
+      - memory_limiter/consuming
       - batch/consuming
       receivers:
       - signozkafkareceiver/logs
@@ -246,9 +288,8 @@ service:
       exporters:
       - clickhouselogsexporter/node1
       - metadataexporter
-      - clickhouselogsexporter/logs2
-      - metadataexporter/logscluster
       processors:
+      - memory_limiter/consuming
       - batch/consuming
       receivers:
       - signozkafkareceiver/logs1
@@ -256,12 +297,38 @@ service:
       exporters:
       - clickhouselogsexporter/node2
       - metadataexporter
-      - clickhouselogsexporter/logs3
-      - metadataexporter/logscluster
       processors:
+      - memory_limiter/consuming
       - batch/consuming
       receivers:
       - signozkafkareceiver/logs2
+    logs/consuminglogs1:
+      exporters:
+      - clickhouselogsexporter/logs1
+      - metadataexporter/logscluster
+      processors:
+      - memory_limiter/consuming
+      - batch/consuming
+      receivers:
+      - signozkafkareceiver/logscluster1
+    logs/consuminglogs2:
+      exporters:
+      - clickhouselogsexporter/logs2
+      - metadataexporter/logscluster
+      processors:
+      - memory_limiter/consuming
+      - batch/consuming
+      receivers:
+      - signozkafkareceiver/logscluster2
+    logs/consuminglogs3:
+      exporters:
+      - clickhouselogsexporter/logs3
+      - metadataexporter/logscluster
+      processors:
+      - memory_limiter/consuming
+      - batch/consuming
+      receivers:
+      - signozkafkareceiver/logscluster3
     metrics:
       exporters:
       - clickhousemetricswrite
