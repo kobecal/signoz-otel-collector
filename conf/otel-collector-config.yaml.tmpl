@@ -295,30 +295,6 @@ service:
       - batch/consuming
       receivers:
       - signozkafkareceiver/logs2
-    logs/consuminglogs1:
-      exporters:
-      - clickhouselogsexporter/logs1
-      - metadataexporter/logscluster
-      processors:
-      - batch/consuming
-      receivers:
-      - signozkafkareceiver/logscluster1
-    logs/consuminglogs2:
-      exporters:
-      - clickhouselogsexporter/logs2
-      - metadataexporter/logscluster
-      processors:
-      - batch/consuming
-      receivers:
-      - signozkafkareceiver/logscluster2
-    logs/consuminglogs3:
-      exporters:
-      - clickhouselogsexporter/logs3
-      - metadataexporter/logscluster
-      processors:
-      - batch/consuming
-      receivers:
-      - signozkafkareceiver/logscluster3
     metrics:
       exporters:
       - clickhousemetricswrite
