@@ -208,8 +208,8 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1024
-      fetch_default_bytes: 10480
-      fetch_max_bytes: 10480
+      fetch_default_bytes: 4096
+      fetch_max_bytes: 4096
       max_processing_time: 15s
       messages_channel_size: 50
       consumer_group_session_timeout: 60s
@@ -229,8 +229,8 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1024
-      fetch_default_bytes: 10480
-      fetch_max_bytes: 10480
+      fetch_default_bytes: 4096
+      fetch_max_bytes: 4096
       max_processing_time: 15s
       messages_channel_size: 50
       consumer_group_session_timeout: 60s
@@ -250,8 +250,8 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1024
-      fetch_default_bytes: 10480
-      fetch_max_bytes: 10480
+      fetch_default_bytes: 4096
+      fetch_max_bytes: 4096
       max_processing_time: 15s
       messages_channel_size: 50
       consumer_group_session_timeout: 60s
