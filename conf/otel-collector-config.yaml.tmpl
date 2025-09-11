@@ -76,7 +76,7 @@ processors:
     limit_mib: 4096
     spike_limit_mib: 1024
   batch:
-    send_batch_size: 20
+    send_batch_size: 50
     timeout: 1s
   batch/consuming:
     send_batch_size: 50000
@@ -144,9 +144,9 @@ receivers:
           max: 5
           backoff: 6s
     sarama_consumer_config:
-      fetch_min_bytes: 2048
-      fetch_default_bytes: 4096
-      fetch_max_bytes: 4096
+      fetch_min_bytes: 1024
+      fetch_default_bytes: 2048
+      fetch_max_bytes: 2048
       max_processing_time: 15s
       messages_channel_size: 50
       consumer_group_session_timeout: 60s
@@ -165,9 +165,9 @@ receivers:
           max: 5
           backoff: 6s
     sarama_consumer_config:
-      fetch_min_bytes: 2048
-      fetch_default_bytes: 4096
-      fetch_max_bytes: 4096
+      fetch_min_bytes: 1024
+      fetch_default_bytes: 2048
+      fetch_max_bytes: 2048
       max_processing_time: 15s
       messages_channel_size: 50
       consumer_group_session_timeout: 60s
@@ -186,9 +186,9 @@ receivers:
           max: 5
           backoff: 6s
     sarama_consumer_config:
-      fetch_min_bytes: 2048
-      fetch_default_bytes: 4096
-      fetch_max_bytes: 4096
+      fetch_min_bytes: 1024
+      fetch_default_bytes: 2048
+      fetch_max_bytes: 2048
       max_processing_time: 15s
       messages_channel_size: 50
       consumer_group_session_timeout: 60s
@@ -208,8 +208,8 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1024
-      fetch_default_bytes: 2048
-      fetch_max_bytes: 2048
+      fetch_default_bytes: 1024
+      fetch_max_bytes: 1024
       max_processing_time: 15s
       messages_channel_size: 50
       consumer_group_session_timeout: 60s
@@ -229,8 +229,8 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1024
-      fetch_default_bytes: 2048
-      fetch_max_bytes: 2048
+      fetch_default_bytes: 1024
+      fetch_max_bytes: 1024
       max_processing_time: 15s
       messages_channel_size: 50
       consumer_group_session_timeout: 60s
@@ -250,8 +250,8 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1024
-      fetch_default_bytes: 2048
-      fetch_max_bytes: 2048
+      fetch_default_bytes: 1024
+      fetch_max_bytes: 1024
       max_processing_time: 15s
       messages_channel_size: 50
       consumer_group_session_timeout: 60s
