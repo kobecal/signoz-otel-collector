@@ -75,10 +75,6 @@ processors:
     check_interval: 1s
     limit_mib: 4096
     spike_limit_mib: 1024
-  memory_limiter/consuming:
-    check_interval: 1s
-    limit_mib: 3072
-    spike_limit_mib: 1024
   batch:
     send_batch_size: 20
     timeout: 1s
@@ -148,11 +144,11 @@ receivers:
           max: 5
           backoff: 6s
     sarama_consumer_config:
-      fetch_min_bytes: 1024
-      fetch_default_bytes: 51200
-      fetch_max_bytes: 512000
+      fetch_min_bytes: 2048
+      fetch_default_bytes: 256000
+      fetch_max_bytes: 1024000
       max_processing_time: 15s
-      messages_channel_size: 20
+      messages_channel_size: 50
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logs1:
     topic: ib-otel-logs-v1
@@ -169,11 +165,11 @@ receivers:
           max: 5
           backoff: 6s
     sarama_consumer_config:
-      fetch_min_bytes: 1024
-      fetch_default_bytes: 51200
-      fetch_max_bytes: 512000
+      fetch_min_bytes: 2048
+      fetch_default_bytes: 256000
+      fetch_max_bytes: 1024000
       max_processing_time: 15s
-      messages_channel_size: 20
+      messages_channel_size: 50
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logs2:
     topic: ib-otel-logs-v1
@@ -190,11 +186,11 @@ receivers:
           max: 5
           backoff: 6s
     sarama_consumer_config:
-      fetch_min_bytes: 1024
-      fetch_default_bytes: 51200
-      fetch_max_bytes: 512000
+      fetch_min_bytes: 2048
+      fetch_default_bytes: 256000
+      fetch_max_bytes: 1024000
       max_processing_time: 15s
-      messages_channel_size: 20
+      messages_channel_size: 50
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logscluster1:
     topic: ib-otel-logs-v1
@@ -211,11 +207,11 @@ receivers:
           max: 5
           backoff: 6s
     sarama_consumer_config:
-      fetch_min_bytes: 1024
-      fetch_default_bytes: 51200
-      fetch_max_bytes: 512000
+      fetch_min_bytes: 2048
+      fetch_default_bytes: 256000
+      fetch_max_bytes: 1024000
       max_processing_time: 15s
-      messages_channel_size: 20
+      messages_channel_size: 50
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logscluster2:
     topic: ib-otel-logs-v1
@@ -232,11 +228,11 @@ receivers:
           max: 5
           backoff: 6s
     sarama_consumer_config:
-      fetch_min_bytes: 1024
-      fetch_default_bytes: 51200
-      fetch_max_bytes: 512000
+      fetch_min_bytes: 2048
+      fetch_default_bytes: 256000
+      fetch_max_bytes: 1024000
       max_processing_time: 15s
-      messages_channel_size: 20
+      messages_channel_size: 50
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logscluster3:
     topic: ib-otel-logs-v1
@@ -253,11 +249,11 @@ receivers:
           max: 5
           backoff: 6s
     sarama_consumer_config:
-      fetch_min_bytes: 1024
-      fetch_default_bytes: 51200
-      fetch_max_bytes: 512000
+      fetch_min_bytes: 2048
+      fetch_default_bytes: 256000
+      fetch_max_bytes: 1024000
       max_processing_time: 15s
-      messages_channel_size: 20
+      messages_channel_size: 50
       consumer_group_session_timeout: 60s
 service:
   extensions:
@@ -280,7 +276,7 @@ service:
       - clickhouselogsexporter
       - metadataexporter
       processors:
-      - memory_limiter/consuming
+      - memory_limiter
       - batch/consuming
       receivers:
       - signozkafkareceiver/logs
@@ -289,7 +285,7 @@ service:
       - clickhouselogsexporter/node1
       - metadataexporter
       processors:
-      - memory_limiter/consuming
+      - memory_limiter
       - batch/consuming
       receivers:
       - signozkafkareceiver/logs1
@@ -298,7 +294,7 @@ service:
       - clickhouselogsexporter/node2
       - metadataexporter
       processors:
-      - memory_limiter/consuming
+      - memory_limiter
       - batch/consuming
       receivers:
       - signozkafkareceiver/logs2
@@ -307,7 +303,7 @@ service:
       - clickhouselogsexporter/logs1
       - metadataexporter/logscluster
       processors:
-      - memory_limiter/consuming
+      - memory_limiter
       - batch/consuming
       receivers:
       - signozkafkareceiver/logscluster1
@@ -316,7 +312,7 @@ service:
       - clickhouselogsexporter/logs2
       - metadataexporter/logscluster
       processors:
-      - memory_limiter/consuming
+      - memory_limiter
       - batch/consuming
       receivers:
       - signozkafkareceiver/logscluster2
@@ -325,7 +321,7 @@ service:
       - clickhouselogsexporter/logs3
       - metadataexporter/logscluster
       processors:
-      - memory_limiter/consuming
+      - memory_limiter
       - batch/consuming
       receivers:
       - signozkafkareceiver/logscluster3
