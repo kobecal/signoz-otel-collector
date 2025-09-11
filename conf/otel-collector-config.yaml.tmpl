@@ -276,7 +276,6 @@ service:
       - clickhouselogsexporter
       - metadataexporter
       processors:
-      - memory_limiter
       - batch/consuming
       receivers:
       - signozkafkareceiver/logs
@@ -285,7 +284,6 @@ service:
       - clickhouselogsexporter/node1
       - metadataexporter
       processors:
-      - memory_limiter
       - batch/consuming
       receivers:
       - signozkafkareceiver/logs1
@@ -294,7 +292,6 @@ service:
       - clickhouselogsexporter/node2
       - metadataexporter
       processors:
-      - memory_limiter
       - batch/consuming
       receivers:
       - signozkafkareceiver/logs2
@@ -303,7 +300,6 @@ service:
       - clickhouselogsexporter/logs1
       - metadataexporter/logscluster
       processors:
-      - memory_limiter
       - batch/consuming
       receivers:
       - signozkafkareceiver/logscluster1
@@ -312,7 +308,6 @@ service:
       - clickhouselogsexporter/logs2
       - metadataexporter/logscluster
       processors:
-      - memory_limiter
       - batch/consuming
       receivers:
       - signozkafkareceiver/logscluster2
@@ -321,7 +316,6 @@ service:
       - clickhouselogsexporter/logs3
       - metadataexporter/logscluster
       processors:
-      - memory_limiter
       - batch/consuming
       receivers:
       - signozkafkareceiver/logscluster3
