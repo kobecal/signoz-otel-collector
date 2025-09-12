@@ -79,7 +79,7 @@ processors:
     send_batch_size: 50
     timeout: 1s
   batch/consuming:
-    send_batch_size: 50000
+    send_batch_size: 80000
     timeout: 10s
   signozspanmetrics/delta:
     aggregation_temporality: AGGREGATION_TEMPORALITY_DELTA
@@ -208,8 +208,8 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1
-      fetch_default_bytes: 51200
-      fetch_max_bytes: 1024000
+      fetch_default_bytes: 512000
+      fetch_max_bytes: 10240000
       max_processing_time: 15s
       messages_channel_size: 50
       consumer_group_session_timeout: 60s
@@ -229,8 +229,8 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1
-      fetch_default_bytes: 51200
-      fetch_max_bytes: 1024000
+      fetch_default_bytes: 512000
+      fetch_max_bytes: 10240000
       max_processing_time: 15s
       messages_channel_size: 50
       consumer_group_session_timeout: 60s
@@ -250,8 +250,8 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1
-      fetch_default_bytes: 51200
-      fetch_max_bytes: 1024000
+      fetch_default_bytes: 512000
+      fetch_max_bytes: 10240000
       max_processing_time: 15s
       messages_channel_size: 50
       consumer_group_session_timeout: 60s

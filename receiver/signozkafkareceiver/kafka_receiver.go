@@ -777,7 +777,7 @@ func (c *logsConsumerGroupHandler) ConsumeClaim(session sarama.ConsumerGroupSess
 		defer session.Commit()
 	}
 
-	limiter := rate.NewLimiter(rate.Limit(25), 1)
+	limiter := rate.NewLimiter(rate.Limit(30), 1)
 
 	for {
 		select {
