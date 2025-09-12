@@ -124,6 +124,9 @@ func main() {
 			fmt.Fprintf(os.Stderr, "Failed to set logs clickhouse config: %v\n", err)
 			os.Exit(1)
 		}
+	} else {
+		os.Setenv("LOGS_CLUSTER_CH_PASSWORD", "password")
+		os.Setenv("LOGS_CLUSTER_CH_USER", "user")
 	}
 	err := setClusterMigrationEnv()
 	if err != nil {

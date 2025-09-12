@@ -186,9 +186,9 @@ receivers:
           max: 5
           backoff: 6s
     sarama_consumer_config:
-      fetch_min_bytes: 1024
-      fetch_default_bytes: 2048
-      fetch_max_bytes: 2048
+      fetch_min_bytes: 1
+      fetch_default_bytes: 20480
+      fetch_max_bytes: 102400
       max_processing_time: 15s
       messages_channel_size: 50
       consumer_group_session_timeout: 60s
@@ -207,9 +207,9 @@ receivers:
           max: 5
           backoff: 6s
     sarama_consumer_config:
-      fetch_min_bytes: 32
-      fetch_default_bytes: 64
-      fetch_max_bytes: 64
+      fetch_min_bytes: 1
+      fetch_default_bytes: 20480
+      fetch_max_bytes: 102400
       max_processing_time: 15s
       messages_channel_size: 50
       consumer_group_session_timeout: 60s
@@ -228,9 +228,9 @@ receivers:
           max: 5
           backoff: 6s
     sarama_consumer_config:
-      fetch_min_bytes: 32
-      fetch_default_bytes: 64
-      fetch_max_bytes: 64
+      fetch_min_bytes: 1
+      fetch_default_bytes: 20480
+      fetch_max_bytes: 102400
       max_processing_time: 15s
       messages_channel_size: 50
       consumer_group_session_timeout: 60s
@@ -249,9 +249,9 @@ receivers:
           max: 5
           backoff: 6s
     sarama_consumer_config:
-      fetch_min_bytes: 32
-      fetch_default_bytes: 64
-      fetch_max_bytes: 64
+      fetch_min_bytes: 1
+      fetch_default_bytes: 20480
+      fetch_max_bytes: 102400
       max_processing_time: 15s
       messages_channel_size: 50
       consumer_group_session_timeout: 60s
@@ -295,15 +295,6 @@ service:
       - batch/consuming
       receivers:
       - signozkafkareceiver/logs2
-    logs/logscluster1:
-      exporters:
-      - clickhouselogsexporter/logs1
-      - metadataexporter/logscluster
-      processors:
-      - memory_limiter
-      - batch/consuming
-      receivers:
-      - signozkafkareceiver/logscluster1
     metrics:
       exporters:
       - clickhousemetricswrite
