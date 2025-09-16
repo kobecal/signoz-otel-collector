@@ -76,11 +76,11 @@ processors:
     limit_mib: 9728
     spike_limit_mib: 1024
   batch:
-    send_batch_size: 50
+    send_batch_size: 30
     timeout: 1s
   batch/consuming:
-    send_batch_size: 70000
-    timeout: 10s
+    send_batch_size: 50000
+    timeout: 8s
   signozspanmetrics/delta:
     aggregation_temporality: AGGREGATION_TEMPORALITY_DELTA
     dimensions:
