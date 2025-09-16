@@ -73,7 +73,7 @@ extensions:
 processors:
   memory_limiter:
     check_interval: 1s
-    limit_mib: 8704
+    limit_mib: 9728
     spike_limit_mib: 1024
   batch:
     send_batch_size: 50
@@ -298,6 +298,33 @@ service:
       - batch/consuming
       receivers:
       - signozkafkareceiver/logs2
+    logs/logscluster1:
+      exporters:
+      - clickhouselogsexporter/logs1
+      - metadataexporter/logscluster
+      processors:
+      - memory_limiter
+      - batch/consuming
+      receivers:
+      - signozkafkareceiver/logscluster1
+    logs/logscluster2:
+      exporters:
+      - clickhouselogsexporter/logs2
+      - metadataexporter/logscluster
+      processors:
+      - memory_limiter
+      - batch/consuming
+      receivers:
+      - signozkafkareceiver/logscluster2
+    logs/logscluster3:
+      exporters:
+      - clickhouselogsexporter/logs3
+      - metadataexporter/logscluster
+      processors:
+      - memory_limiter
+      - batch/consuming
+      receivers:
+      - signozkafkareceiver/logscluster3
     metrics:
       exporters:
       - clickhousemetricswrite
