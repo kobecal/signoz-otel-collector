@@ -79,7 +79,7 @@ processors:
     send_batch_size: 10
     timeout: 1s
   batch/consuming:
-    send_batch_size: 50000
+    send_batch_size: 80000
     timeout: 8s
   signozspanmetrics/delta:
     aggregation_temporality: AGGREGATION_TEMPORALITY_DELTA
@@ -145,10 +145,10 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1
-      fetch_default_bytes: 204800
-      fetch_max_bytes: 1024000
+      fetch_default_bytes: 409600
+      fetch_max_bytes: 10240000
       max_processing_time: 15s
-      messages_channel_size: 15000
+      messages_channel_size: 12000
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logs1:
     topic: ib-otel-logs-v1
@@ -166,10 +166,10 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1
-      fetch_default_bytes: 204800
-      fetch_max_bytes: 1024000
+      fetch_default_bytes: 409600
+      fetch_max_bytes: 10240000
       max_processing_time: 15s
-      messages_channel_size: 15000
+      messages_channel_size: 12000
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logs2:
     topic: ib-otel-logs-v1
@@ -187,10 +187,10 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1
-      fetch_default_bytes: 204800
-      fetch_max_bytes: 1024000
+      fetch_default_bytes: 409600
+      fetch_max_bytes: 10240000
       max_processing_time: 15s
-      messages_channel_size: 15000
+      messages_channel_size: 12000
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logscluster1:
     topic: ib-otel-logs-v1
@@ -210,7 +210,7 @@ receivers:
       fetch_min_bytes: 1
       fetch_default_bytes: 102400
       fetch_max_bytes: 2048000
-      max_processing_time: 15s
+      max_processing_time: 10s
       messages_channel_size: 10000
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logscluster2:
@@ -231,7 +231,7 @@ receivers:
       fetch_min_bytes: 1
       fetch_default_bytes: 102400
       fetch_max_bytes: 2048000
-      max_processing_time: 15s
+      max_processing_time: 10s
       messages_channel_size: 10000
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logscluster3:
@@ -252,7 +252,7 @@ receivers:
       fetch_min_bytes: 1
       fetch_default_bytes: 102400
       fetch_max_bytes: 2048000
-      max_processing_time: 15s
+      max_processing_time: 10s
       messages_channel_size: 10000
       consumer_group_session_timeout: 60s
 service:
