@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
@@ -20,6 +21,18 @@ import (
 )
 
 func main() {
+
+	// response with health check results with port 13134
+	http.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		fmt.Fprintln(w, "OK")
+	})
+	// start a goroutine to run the health check server
+	go func() {
+		if err := http.ListenAndServe(":13134", nil); err != nil {
+			log.Fatalf("Failed to start health check server: %v", err)
+		}
+	}()
 
 	// Command line flags
 	f := flag.NewFlagSet("Collector CLI Options", flag.ExitOnError)

@@ -103,11 +103,11 @@ func newReceiver(
 	}
 
 	r := &httplogreceiver{
-		settings:  settings,
-		config:    &config,
-		obsrecv:   obsrecv,
-		parser:    bodyparser.GetBodyParser(config.Source),
-		ratelimit: rate.NewLimiter(rate.Limit(60), 1),
+		settings: settings,
+		config:   &config,
+		obsrecv:  obsrecv,
+		parser:   bodyparser.GetBodyParser(config.Source),
+		// ratelimit: rate.NewLimiter(rate.Limit(600), 1),
 	}
 
 	return r, nil
@@ -167,7 +167,7 @@ func (r *httplogreceiver) Shutdown(context.Context) error {
 
 func (r *httplogreceiver) handleLogs(w http.ResponseWriter, req *http.Request) {
 	ctx := r.obsrecv.StartLogsOp(req.Context())
-	r.ratelimit.Wait(ctx)
+	// r.ratelimit.Wait(ctx)
 
 	// return this header if present. This is done to support vercel.
 	if req.Header.Get("x-vercel-verify") != "" {
