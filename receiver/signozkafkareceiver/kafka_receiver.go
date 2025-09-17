@@ -895,5 +895,7 @@ func setSaramaConsumerConfig(sc *sarama.Config, c *SaramaConsumerConfig) *sarama
 	if c.MessagesChannelSize != 0 {
 		sc.ChannelBufferSize = c.MessagesChannelSize
 	}
+	// print config for debugging
+	fmt.Printf("Sarama consumer config: %+v\n", sc)
 	return sc
 }

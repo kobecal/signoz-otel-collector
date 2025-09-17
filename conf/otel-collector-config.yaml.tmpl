@@ -74,13 +74,13 @@ processors:
   memory_limiter:
     check_interval: 1s
     limit_mib: 9728
-    spike_limit_mib: 1536
+    spike_limit_mib: 1024
   batch:
     send_batch_size: 50
     timeout: 1s
   batch/consuming:
-    send_batch_size: 10000
-    timeout: 8s
+    send_batch_size: 100000
+    timeout: 10s
   signozspanmetrics/delta:
     aggregation_temporality: AGGREGATION_TEMPORALITY_DELTA
     dimensions:
@@ -208,10 +208,10 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1
-      fetch_default_bytes: 1024000
-      fetch_max_bytes: 20480000
-      max_processing_time: 15s
-      messages_channel_size: 50000
+      fetch_default_bytes: 512000
+      fetch_max_bytes: 10240000
+      max_processing_time: 10s
+      messages_channel_size: 20000
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logscluster2:
     topic: ib-otel-logs-v1
@@ -229,10 +229,10 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1
-      fetch_default_bytes: 1024000
-      fetch_max_bytes: 20480000
-      max_processing_time: 15s
-      messages_channel_size: 50000
+      fetch_default_bytes: 512000
+      fetch_max_bytes: 10240000
+      max_processing_time: 10s
+      messages_channel_size: 20000
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logscluster3:
     topic: ib-otel-logs-v1
@@ -250,10 +250,10 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1
-      fetch_default_bytes: 1024000
-      fetch_max_bytes: 20480000
-      max_processing_time: 15s
-      messages_channel_size: 50000
+      fetch_default_bytes: 512000
+      fetch_max_bytes: 10240000
+      max_processing_time: 10s
+      messages_channel_size: 20000
       consumer_group_session_timeout: 60s
 service:
   extensions:
@@ -294,6 +294,7 @@ service:
       - clickhouselogsexporter/node2
       - metadataexporter
       processors:
+      - memory_limiter
       - batch/consuming
       receivers:
       - signozkafkareceiver/logs2
