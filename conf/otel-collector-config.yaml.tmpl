@@ -74,12 +74,12 @@ processors:
   memory_limiter:
     check_interval: 1s
     limit_mib: 9728
-    spike_limit_mib: 1024
+    spike_limit_mib: 1536
   batch:
     send_batch_size: 50
     timeout: 1s
   batch/consuming:
-    send_batch_size: 50000
+    send_batch_size: 10000
     timeout: 8s
   signozspanmetrics/delta:
     aggregation_temporality: AGGREGATION_TEMPORALITY_DELTA
@@ -211,7 +211,7 @@ receivers:
       fetch_default_bytes: 1024000
       fetch_max_bytes: 20480000
       max_processing_time: 15s
-      messages_channel_size: 15000
+      messages_channel_size: 50000
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logscluster2:
     topic: ib-otel-logs-v1
@@ -232,7 +232,7 @@ receivers:
       fetch_default_bytes: 1024000
       fetch_max_bytes: 20480000
       max_processing_time: 15s
-      messages_channel_size: 15000
+      messages_channel_size: 50000
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logscluster3:
     topic: ib-otel-logs-v1
@@ -253,7 +253,7 @@ receivers:
       fetch_default_bytes: 1024000
       fetch_max_bytes: 20480000
       max_processing_time: 15s
-      messages_channel_size: 15000
+      messages_channel_size: 50000
       consumer_group_session_timeout: 60s
 service:
   extensions:
