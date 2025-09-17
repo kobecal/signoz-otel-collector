@@ -294,7 +294,6 @@ service:
       - clickhouselogsexporter/node2
       - metadataexporter
       processors:
-      - memory_limiter
       - batch/consuming
       receivers:
       - signozkafkareceiver/logs2
