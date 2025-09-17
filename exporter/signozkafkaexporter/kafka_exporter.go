@@ -115,16 +115,24 @@ func (e *kafkaLogsProducer) logsDataPusher(ctx context.Context, ld plog.Logs) er
 	if err != nil {
 		return consumererror.NewPermanent(err)
 	}
-	err = e.producer.SendMessages(messages)
-	if err != nil {
-		var prodErr sarama.ProducerErrors
-		if errors.As(err, &prodErr) {
-			if len(prodErr) > 0 {
-				e.logger.Error("Failed to deliver messages", zap.String("topic", kafkaTopic), zap.Int("logCount", ld.LogRecordCount()), zap.String("error", prodErr[0].Err.Error()))
-				return kafkaErrors{len(prodErr), prodErr[0].Err.Error()}
-			}
+	// split messages into batches of 1000
+	for i := 0; i < len(messages); i += 1000 {
+		end := i + 1000
+		if end > len(messages) {
+			end = len(messages)
 		}
-		return err
+		batch := messages[i:end]
+		err = e.producer.SendMessages(batch)
+		if err != nil {
+			var prodErr sarama.ProducerErrors
+			if errors.As(err, &prodErr) {
+				if len(prodErr) > 0 {
+					e.logger.Error("Failed to deliver messages", zap.String("topic", kafkaTopic), zap.Int("logCount", ld.LogRecordCount()), zap.String("error", prodErr[0].Err.Error()))
+					return kafkaErrors{len(prodErr), prodErr[0].Err.Error()}
+				}
+			}
+			return err
+		}
 	}
 	return nil
 }
