@@ -307,24 +307,6 @@ service:
       - batch/consuming
       receivers:
       - signozkafkareceiver/logscluster1
-    logs/logscluster2:
-      exporters:
-      - clickhouselogsexporter/logs2
-      - metadataexporter/logscluster
-      processors:
-      - memory_limiter
-      - batch/consuming
-      receivers:
-      - signozkafkareceiver/logscluster2
-    logs/logscluster3:
-      exporters:
-      - clickhouselogsexporter/logs3
-      - metadataexporter/logscluster
-      processors:
-      - memory_limiter
-      - batch/consuming
-      receivers:
-      - signozkafkareceiver/logscluster3
     metrics:
       exporters:
       - clickhousemetricswrite
