@@ -145,10 +145,10 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1
-      fetch_default_bytes: 204800
-      fetch_max_bytes: 1024000
-      max_processing_time: 15s
-      messages_channel_size: 15000
+      fetch_default_bytes: 512000
+      fetch_max_bytes: 10240000
+      max_processing_time: 10s
+      messages_channel_size: 20000
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logs1:
     topic: ib-otel-logs-v1
@@ -166,10 +166,10 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1
-      fetch_default_bytes: 204800
-      fetch_max_bytes: 1024000
-      max_processing_time: 15s
-      messages_channel_size: 15000
+      fetch_default_bytes: 512000
+      fetch_max_bytes: 10240000
+      max_processing_time: 10s
+      messages_channel_size: 20000
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logs2:
     topic: ib-otel-logs-v1
@@ -187,10 +187,10 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1
-      fetch_default_bytes: 204800
-      fetch_max_bytes: 1024000
-      max_processing_time: 15s
-      messages_channel_size: 15000
+      fetch_default_bytes: 512000
+      fetch_max_bytes: 10240000
+      max_processing_time: 10s
+      messages_channel_size: 20000
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logscluster1:
     topic: ib-otel-logs-v1
