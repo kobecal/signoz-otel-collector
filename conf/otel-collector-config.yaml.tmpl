@@ -79,8 +79,8 @@ processors:
     send_batch_size: 20
     timeout: 1s
   batch/consuming:
-    send_batch_size: 80000
-    timeout: 8s
+    send_batch_size: 70000
+    timeout: 10s
   signozspanmetrics/delta:
     aggregation_temporality: AGGREGATION_TEMPORALITY_DELTA
     dimensions:
@@ -148,7 +148,7 @@ receivers:
       fetch_default_bytes: 204800
       fetch_max_bytes: 1024000
       max_processing_time: 15s
-      messages_channel_size: 5000
+      messages_channel_size: 10000
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logs1:
     topic: ib-otel-logs-v1
@@ -169,7 +169,7 @@ receivers:
       fetch_default_bytes: 204800
       fetch_max_bytes: 1024000
       max_processing_time: 15s
-      messages_channel_size: 5000
+      messages_channel_size: 10000
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logs2:
     topic: ib-otel-logs-v1
@@ -190,7 +190,7 @@ receivers:
       fetch_default_bytes: 204800
       fetch_max_bytes: 1024000
       max_processing_time: 15s
-      messages_channel_size: 5000
+      messages_channel_size: 10000
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logscluster1:
     topic: ib-otel-logs-v1
@@ -211,7 +211,7 @@ receivers:
       fetch_default_bytes: 204800
       fetch_max_bytes: 2048000
       max_processing_time: 15s
-      messages_channel_size: 3000
+      messages_channel_size: 6000
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logscluster2:
     topic: ib-otel-logs-v1
@@ -232,7 +232,7 @@ receivers:
       fetch_default_bytes: 204800
       fetch_max_bytes: 2048000
       max_processing_time: 15s
-      messages_channel_size: 3000
+      messages_channel_size: 6000
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logscluster3:
     topic: ib-otel-logs-v1
@@ -253,7 +253,7 @@ receivers:
       fetch_default_bytes: 204800
       fetch_max_bytes: 2048000
       max_processing_time: 15s
-      messages_channel_size: 3000
+      messages_channel_size: 6000
       consumer_group_session_timeout: 60s
 service:
   extensions:
