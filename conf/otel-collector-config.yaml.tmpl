@@ -145,7 +145,7 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1
-      fetch_default_bytes: 102400
+      fetch_default_bytes: 204800
       fetch_max_bytes: 1024000
       max_processing_time: 15s
       messages_channel_size: 5000
@@ -166,7 +166,7 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1
-      fetch_default_bytes: 102400
+      fetch_default_bytes: 204800
       fetch_max_bytes: 1024000
       max_processing_time: 15s
       messages_channel_size: 5000
@@ -187,7 +187,7 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1
-      fetch_default_bytes: 102400
+      fetch_default_bytes: 204800
       fetch_max_bytes: 1024000
       max_processing_time: 15s
       messages_channel_size: 5000
@@ -208,9 +208,9 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1
-      fetch_default_bytes: 102400
+      fetch_default_bytes: 204800
       fetch_max_bytes: 2048000
-      max_processing_time: 10s
+      max_processing_time: 15s
       messages_channel_size: 3000
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logscluster2:
@@ -229,9 +229,9 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1
-      fetch_default_bytes: 102400
+      fetch_default_bytes: 204800
       fetch_max_bytes: 2048000
-      max_processing_time: 10s
+      max_processing_time: 15s
       messages_channel_size: 3000
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logscluster3:
@@ -250,9 +250,9 @@ receivers:
           backoff: 6s
     sarama_consumer_config:
       fetch_min_bytes: 1
-      fetch_default_bytes: 102400
+      fetch_default_bytes: 204800
       fetch_max_bytes: 2048000
-      max_processing_time: 10s
+      max_processing_time: 15s
       messages_channel_size: 3000
       consumer_group_session_timeout: 60s
 service:
