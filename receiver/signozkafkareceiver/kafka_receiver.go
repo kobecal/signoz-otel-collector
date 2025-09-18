@@ -20,7 +20,6 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
 	"go.uber.org/zap"
-	"golang.org/x/time/rate"
 
 	"github.com/SigNoz/signoz-otel-collector/internal/kafka"
 )
@@ -777,7 +776,7 @@ func (c *logsConsumerGroupHandler) ConsumeClaim(session sarama.ConsumerGroupSess
 		defer session.Commit()
 	}
 
-	limiter := rate.NewLimiter(rate.Limit(60), 1)
+	// limiter := rate.NewLimiter(rate.Limit(40), 1)
 
 	for {
 		select {
@@ -785,7 +784,7 @@ func (c *logsConsumerGroupHandler) ConsumeClaim(session sarama.ConsumerGroupSess
 			if !ok {
 				return nil
 			}
-			limiter.Wait(session.Context())
+			// limiter.Wait(session.Context())
 			start := time.Now()
 			c.logger.Debug("Kafka message claimed",
 				zap.String("value", string(message.Value)),
