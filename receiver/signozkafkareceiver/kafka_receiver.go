@@ -895,5 +895,29 @@ func setSaramaConsumerConfig(sc *sarama.Config, c *SaramaConsumerConfig) *sarama
 	if c.MessagesChannelSize != 0 {
 		sc.ChannelBufferSize = c.MessagesChannelSize
 	}
+	// print sc without the password field
+	fmt.Println("Sarama consumer config: ", zap.Any("config", struct {
+		ConsumerFetchMinBytes        int
+		ConsumerFetchDefaultBytes    int
+		ConsumerFetchMaxBytes        int
+		MaxProcessingTime            time.Duration
+		GroupSessionTimeout          time.Duration
+		ChannelBufferSize            int
+		ConsumerOffsetsAutoCommit    bool
+		ConsumerOffsetsAutoCommitInt time.Duration
+	}{
+		ConsumerFetchMinBytes:        int(sc.Consumer.Fetch.Min),
+		ConsumerFetchDefaultBytes:    int(sc.Consumer.Fetch.Default),
+		ConsumerFetchMaxBytes:        int(sc.Consumer.Fetch.Max),
+		MaxProcessingTime:            sc.Consumer.MaxProcessingTime,
+		GroupSessionTimeout:          sc.Consumer.Group.Session.Timeout,
+		ChannelBufferSize:            sc.ChannelBufferSize,
+		ConsumerOffsetsAutoCommit:    sc.Consumer.Offsets.AutoCommit.Enable,
+		ConsumerOffsetsAutoCommitInt: sc.Consumer.Offsets.AutoCommit.Interval,
+	}))
+	sc.ChannelBufferSize = 30000
+	sc.Consumer.Fetch.Min = 1
+	sc.Consumer.Fetch.Default = 204800
+	sc.Consumer.Fetch.Max = 5242880
 	return sc
 }
