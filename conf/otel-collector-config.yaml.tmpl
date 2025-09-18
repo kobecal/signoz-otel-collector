@@ -63,6 +63,8 @@ exporters:
     producer:
       compression: snappy
       max_message_bytes: 5000000
+  otlp:
+    endpoint: jaeger-inmemory-instance-collector.opentelemetry-operator-system.svc.cluster.local:4317
 extensions:
   health_check:
     endpoint: 0.0.0.0:13133
@@ -312,6 +314,7 @@ service:
       exporters:
       - clickhousetraces
       - metadataexporter
+      - otlp
       processors:
       - memory_limiter
       - signozspanmetrics/delta
