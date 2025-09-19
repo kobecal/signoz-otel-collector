@@ -115,9 +115,9 @@ func (e *kafkaLogsProducer) logsDataPusher(ctx context.Context, ld plog.Logs) er
 	if err != nil {
 		return consumererror.NewPermanent(err)
 	}
-	// split messages into batches of 2000
-	for i := 0; i < len(messages); i += 2000 {
-		end := i + 2000
+	// split messages into batches of 1000
+	for i := 0; i < len(messages); i += 1000 {
+		end := i + 1000
 		if end > len(messages) {
 			end = len(messages)
 		}
