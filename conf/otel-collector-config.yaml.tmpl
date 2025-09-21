@@ -68,6 +68,11 @@ exporters:
     tls:
       insecure: true
       insecure_skip_verify: true
+  oltp/grpc:
+    endpoint: tempo-simplest-distributor.default.svc.cluster.local:4317
+    tls:
+      insecure: true
+      insecure_skip_verify: true
 extensions:
   health_check:
     endpoint: 0.0.0.0:13133
@@ -318,6 +323,7 @@ service:
       - clickhousetraces
       - metadataexporter
       - otlp
+      - oltp/grpc
       processors:
       - memory_limiter
       - signozspanmetrics/delta
