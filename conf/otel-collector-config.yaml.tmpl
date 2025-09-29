@@ -27,11 +27,6 @@ exporters:
       provider: in_memory
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/signoz_metadata
     timeout: 10s
-  metadataexporter/logscluster:
-    cache:
-      provider: in_memory
-    dsn: tcp://{{ .Env.LOGS_CLUSTER_CH_USER }}:{{ .Env.LOGS_CLUSTER_CH_PASSWORD }}@{{ .Env.LOGS_CLUSTER_CH_ADDR_2 }}/signoz_metadata
-    timeout: 10s
   signozclickhousemetrics:
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/{{ .Env.EXTERNAL_CH_METRIC_DB }}
     timeout: 45s
