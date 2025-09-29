@@ -11,18 +11,6 @@ exporters:
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR_2 }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
     timeout: 10s
     use_new_schema: true
-  clickhouselogsexporter/logs1:
-    dsn: tcp://{{ .Env.LOGS_CLUSTER_CH_USER }}:{{ .Env.LOGS_CLUSTER_CH_PASSWORD }}@{{ .Env.LOGS_CLUSTER_CH_ADDR }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
-    timeout: 10s
-    use_new_schema: true
-  clickhouselogsexporter/logs2:
-    dsn: tcp://{{ .Env.LOGS_CLUSTER_CH_USER }}:{{ .Env.LOGS_CLUSTER_CH_PASSWORD }}@{{ .Env.LOGS_CLUSTER_CH_ADDR_1 }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
-    timeout: 10s
-    use_new_schema: true
-  clickhouselogsexporter/logs3:
-    dsn: tcp://{{ .Env.LOGS_CLUSTER_CH_USER }}:{{ .Env.LOGS_CLUSTER_CH_PASSWORD }}@{{ .Env.LOGS_CLUSTER_CH_ADDR_2 }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
-    timeout: 10s
-    use_new_schema: true
   clickhousemetricswrite:
     disable_v2: true
     endpoint: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/{{ .Env.EXTERNAL_CH_METRIC_DB }}
@@ -132,8 +120,8 @@ receivers:
   signozkafkareceiver/logs:
     topic: ib-otel-logs-v1
     brokers: [{{ .Env.KAFKA_HOST }}]
-    group_id: cg-ib-otel-logs-v1
-    initial_offset: earliest
+    group_id: cg-ib-otel-logs-v2
+    initial_offset: latest
     auth:
       sasl:
         mechanism: {{ .Env.KAFKA_MECHANISM }}
@@ -153,8 +141,8 @@ receivers:
   signozkafkareceiver/logs1:
     topic: ib-otel-logs-v1
     brokers: [{{ .Env.KAFKA_HOST }}]
-    group_id: cg-ib-otel-logs-v1
-    initial_offset: earliest
+    group_id: cg-ib-otel-logs-v2
+    initial_offset: latest
     auth:
       sasl:
         mechanism: {{ .Env.KAFKA_MECHANISM }}
@@ -174,71 +162,8 @@ receivers:
   signozkafkareceiver/logs2:
     topic: ib-otel-logs-v1
     brokers: [{{ .Env.KAFKA_HOST }}]
-    group_id: cg-ib-otel-logs-v1
-    initial_offset: earliest
-    auth:
-      sasl:
-        mechanism: {{ .Env.KAFKA_MECHANISM }}
-        username: {{ .Env.KAFKA_USERNAME }}
-        password: {{ .Env.KAFKA_PASSWORD }}
-    metadata:
-        retry:
-          max: 5
-          backoff: 6s
-    sarama_consumer_config:
-      fetch_min_bytes: 1
-      fetch_default_bytes: 128000
-      fetch_max_bytes: 2560000
-      max_processing_time: 10s
-      messages_channel_size: 10000
-      consumer_group_session_timeout: 60s
-  signozkafkareceiver/logscluster1:
-    topic: ib-otel-logs-v1
-    brokers: [{{ .Env.KAFKA_HOST }}]
     group_id: cg-ib-otel-logs-v2
-    initial_offset: earliest
-    auth:
-      sasl:
-        mechanism: {{ .Env.KAFKA_MECHANISM }}
-        username: {{ .Env.KAFKA_USERNAME }}
-        password: {{ .Env.KAFKA_PASSWORD }}
-    metadata:
-        retry:
-          max: 5
-          backoff: 6s
-    sarama_consumer_config:
-      fetch_min_bytes: 1
-      fetch_default_bytes: 128000
-      fetch_max_bytes: 2560000
-      max_processing_time: 10s
-      messages_channel_size: 10000
-      consumer_group_session_timeout: 60s
-  signozkafkareceiver/logscluster2:
-    topic: ib-otel-logs-v1
-    brokers: [{{ .Env.KAFKA_HOST }}]
-    group_id: cg-ib-otel-logs-v2
-    initial_offset: earliest
-    auth:
-      sasl:
-        mechanism: {{ .Env.KAFKA_MECHANISM }}
-        username: {{ .Env.KAFKA_USERNAME }}
-        password: {{ .Env.KAFKA_PASSWORD }}
-    metadata:
-        retry:
-          max: 5
-          backoff: 6s
-    sarama_consumer_config:
-      fetch_min_bytes: 1
-      fetch_default_bytes: 128000
-      fetch_max_bytes: 2560000
-      max_processing_time: 10s
-      messages_channel_size: 10000
-      consumer_group_session_timeout: 60s
-  signozkafkareceiver/logscluster3:
-    topic: ib-otel-logs-v1
-    brokers: [{{ .Env.KAFKA_HOST }}]
-    group_id: cg-ib-otel-logs-v2
-    initial_offset: earliest
+    initial_offset: latest
     auth:
       sasl:
         mechanism: {{ .Env.KAFKA_MECHANISM }}
