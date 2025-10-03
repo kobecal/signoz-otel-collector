@@ -59,7 +59,7 @@ processors:
     limit_mib: 6044
     spike_limit_mib: 1024
   batch:
-    send_batch_size: 30
+    send_batch_size: 50
     timeout: 1s
   batch/consuming:
     send_batch_size: 70000
@@ -131,7 +131,7 @@ receivers:
       fetch_default_bytes: 128000
       fetch_max_bytes: 2560000
       max_processing_time: 10s
-      messages_channel_size: 20000
+      messages_channel_size: 10000
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logs1:
     topic: ib-otel-logs-v1
@@ -152,7 +152,7 @@ receivers:
       fetch_default_bytes: 128000
       fetch_max_bytes: 2560000
       max_processing_time: 10s
-      messages_channel_size: 20000
+      messages_channel_size: 10000
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logs2:
     topic: ib-otel-logs-v1
@@ -173,7 +173,7 @@ receivers:
       fetch_default_bytes: 128000
       fetch_max_bytes: 2560000
       max_processing_time: 10s
-      messages_channel_size: 20000
+      messages_channel_size: 10000
       consumer_group_session_timeout: 60s
 service:
   extensions:

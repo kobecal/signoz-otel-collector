@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/Shopify/sarama"
 	"go.opentelemetry.io/collector/client"
@@ -128,6 +129,10 @@ func (e *kafkaLogsProducer) logsDataPusher(ctx context.Context, ld plog.Logs) er
 			if errors.As(err, &prodErr) {
 				if len(prodErr) > 0 {
 					e.logger.Error("Failed to deliver messages", zap.String("topic", kafkaTopic), zap.Int("logCount", ld.LogRecordCount()), zap.String("error", prodErr[0].Err.Error()))
+					if strings.Contains(prodErr[0].Err.Error(), "Message was too large") {
+						e.logger.Info("example logs of too large message", zap.Any("message", messages[i:i+1]))
+						continue
+					}
 					return kafkaErrors{len(prodErr), prodErr[0].Err.Error()}
 				}
 			}
