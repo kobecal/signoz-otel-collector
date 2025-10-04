@@ -116,10 +116,9 @@ func (e *kafkaLogsProducer) logsDataPusher(ctx context.Context, ld plog.Logs) er
 	if err != nil {
 		return consumererror.NewPermanent(err)
 	}
-	step := 1000
-	if ld.LogRecordCount() > 3000 {
-		step = 300
-	}
+	initialStep := 1000
+	minStep := 100
+	step := initialStep
 	for i := 0; i < len(messages); i += step {
 		end := i + step
 		if end > len(messages) {
@@ -134,6 +133,17 @@ func (e *kafkaLogsProducer) logsDataPusher(ctx context.Context, ld plog.Logs) er
 					e.logger.Error("Failed to deliver messages", zap.String("topic", kafkaTopic), zap.Int("logCount", ld.LogRecordCount()), zap.String("error", prodErr[0].Err.Error()))
 					// not retryable if message was too large
 					if strings.Contains(prodErr[0].Err.Error(), "Message was too large") {
+						if step == minStep {
+							// already at min step, cannot reduce further
+							// drop the messages
+							break
+						}
+						// Reduce step adaptively, but not below minStep
+						step = step / 2
+						if step < minStep {
+							step = minStep
+						}
+						i -= step // retry the same batch with smaller step
 						continue
 					}
 					return kafkaErrors{len(prodErr), prodErr[0].Err.Error()}
