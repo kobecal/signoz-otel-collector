@@ -124,7 +124,7 @@ func (e *kafkaLogsProducer) logsDataPusher(ctx context.Context, ld plog.Logs) er
 			msgsSize += msg.Value.Length()
 		}
 		// send if accumulated size is > 8MB or its the last message
-		if msgsSize >= 5*1024*1024 || i == len(messages)-1 {
+		if msgsSize >= 8*1024*1024 || i == len(messages)-1 {
 			err = e.producer.SendMessages(messages[startIndex : i+1])
 			if err != nil {
 				var prodErr sarama.ProducerErrors
