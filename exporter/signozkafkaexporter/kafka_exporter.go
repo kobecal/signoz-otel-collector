@@ -115,6 +115,13 @@ func (e *kafkaLogsProducer) logsDataPusher(ctx context.Context, ld plog.Logs) er
 	if err != nil {
 		return consumererror.NewPermanent(err)
 	}
+
+	if len(messages) <= 1000 {
+		err := e.sendMessages(messages)
+		if !errors.Is(err, sarama.ErrMessageSizeTooLarge) {
+			return err
+		}
+	}
 	// accumulate message lengths, if > 8MB then send in batches
 	// 8MB is chosen because its less than max Kafka message size of 10MB
 	// and some overhead for encoding
@@ -125,23 +132,8 @@ func (e *kafkaLogsProducer) logsDataPusher(ctx context.Context, ld plog.Logs) er
 		}
 		// send if accumulated size is > 8MB or its the last message
 		if msgsSize >= 8*1024*1024 || i == len(messages)-1 {
-			err = e.producer.SendMessages(messages[startIndex : i+1])
-			if err != nil {
-				var prodErr sarama.ProducerErrors
-				if errors.As(err, &prodErr) {
-					if len(prodErr) > 0 {
-						e.logger.Error("Failed to deliver messages", zap.String("topic", kafkaTopic), zap.Int("logCount", ld.LogRecordCount()), zap.String("error", prodErr[0].Err.Error()))
-						// not retryable if message was too large, drop the messages
-						// Use sarama.ErrMessageSizeTooLarge for robust error checking
-						if errors.Is(prodErr[0].Err, sarama.ErrMessageSizeTooLarge) {
-							e.logger.Info("Dropping messages that are too large to be delivered to Kafka", zap.Int("drop_count", i+1-startIndex))
-							startIndex = i + 1
-							msgsSize = 0
-							continue
-						}
-						return kafkaErrors{len(prodErr), prodErr[0].Err.Error()}
-					}
-				}
+			err := e.sendMessages(messages[startIndex : i+1])
+			if err != nil && !errors.Is(err, sarama.ErrMessageSizeTooLarge) {
 				return err
 			}
 			startIndex = i + 1
@@ -149,6 +141,27 @@ func (e *kafkaLogsProducer) logsDataPusher(ctx context.Context, ld plog.Logs) er
 		}
 	}
 	return nil
+}
+
+func (e *kafkaLogsProducer) sendMessages(messages []*sarama.ProducerMessage) error {
+	err := e.producer.SendMessages(messages)
+	if err == nil {
+		return nil
+	}
+	var prodErr sarama.ProducerErrors
+	if errors.As(err, &prodErr) {
+		if len(prodErr) > 0 {
+			e.logger.Error("Failed to deliver messages", zap.Int("logCount", len(messages)), zap.String("error", prodErr[0].Err.Error()))
+			// not retryable if message was too large, drop the messages
+			// Use sarama.ErrMessageSizeTooLarge for robust error checking
+			if errors.Is(prodErr[0].Err, sarama.ErrMessageSizeTooLarge) {
+				e.logger.Info("Dropping messages that are too large to be delivered to Kafka")
+				return sarama.ErrMessageSizeTooLarge
+			}
+			return kafkaErrors{len(prodErr), prodErr[0].Err.Error()}
+		}
+	}
+	return err
 }
 
 func (e *kafkaLogsProducer) normalizeLogData(ld *plog.Logs) {
