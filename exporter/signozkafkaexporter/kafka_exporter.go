@@ -124,7 +124,7 @@ func (e *kafkaLogsProducer) logsDataPusher(ctx context.Context, ld plog.Logs) er
 			msgsSize += msg.Value.Length()
 		}
 		// send if accumulated size is > 8MB or its the last message
-		if msgsSize >= 8*1024*1024 || i == len(messages)-1 {
+		if msgsSize >= 5*1024*1024 || i == len(messages)-1 {
 			err = e.producer.SendMessages(messages[startIndex : i+1])
 			if err != nil {
 				var prodErr sarama.ProducerErrors
@@ -134,6 +134,7 @@ func (e *kafkaLogsProducer) logsDataPusher(ctx context.Context, ld plog.Logs) er
 						// not retryable if message was too large, drop the messages
 						// Use sarama.ErrMessageSizeTooLarge for robust error checking
 						if errors.Is(prodErr[0].Err, sarama.ErrMessageSizeTooLarge) {
+							e.logger.Info("Dropping messages that are too large to be delivered to Kafka", zap.Int("drop_count", i+1-startIndex))
 							startIndex = i + 1
 							msgsSize = 0
 							continue
