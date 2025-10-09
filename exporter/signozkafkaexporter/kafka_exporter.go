@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/Shopify/sarama"
 	"go.opentelemetry.io/collector/client"
@@ -116,40 +115,36 @@ func (e *kafkaLogsProducer) logsDataPusher(ctx context.Context, ld plog.Logs) er
 	if err != nil {
 		return consumererror.NewPermanent(err)
 	}
-	initialStep := 1000
-	minStep := 100
-	step := initialStep
-	for i := 0; i < len(messages); i += step {
-		end := i + step
-		if end > len(messages) {
-			end = len(messages)
+	// accumulate message lengths, if > 8MB then send in batches
+	// 8MB is chosen because its less than max Kafka message size of 10MB
+	// and some overhead for encoding
+	var startIndex, msgsSize int
+	for i, msg := range messages {
+		if msg.Value != nil {
+			msgsSize += msg.Value.Length()
 		}
-		batch := messages[i:end]
-		err = e.producer.SendMessages(batch)
-		if err != nil {
-			var prodErr sarama.ProducerErrors
-			if errors.As(err, &prodErr) {
-				if len(prodErr) > 0 {
-					e.logger.Error("Failed to deliver messages", zap.String("topic", kafkaTopic), zap.Int("logCount", ld.LogRecordCount()), zap.String("error", prodErr[0].Err.Error()))
-					// not retryable if message was too large
-					if strings.Contains(prodErr[0].Err.Error(), "Message was too large") {
-						if step == minStep {
-							// already at min step, cannot reduce further
-							// drop the messages
-							break
+		// send if accumulated size is > 8MB or its the last message
+		if msgsSize >= 8*1024*1024 || i == len(messages)-1 {
+			err = e.producer.SendMessages(messages[startIndex : i+1])
+			if err != nil {
+				var prodErr sarama.ProducerErrors
+				if errors.As(err, &prodErr) {
+					if len(prodErr) > 0 {
+						e.logger.Error("Failed to deliver messages", zap.String("topic", kafkaTopic), zap.Int("logCount", ld.LogRecordCount()), zap.String("error", prodErr[0].Err.Error()))
+						// not retryable if message was too large, drop the messages
+						// Use sarama.ErrMessageSizeTooLarge for robust error checking
+						if errors.Is(prodErr[0].Err, sarama.ErrMessageSizeTooLarge) {
+							startIndex = i + 1
+							msgsSize = 0
+							continue
 						}
-						// Reduce step adaptively, but not below minStep
-						step = step / 2
-						if step < minStep {
-							step = minStep
-						}
-						i -= step // retry the same batch with smaller step
-						continue
+						return kafkaErrors{len(prodErr), prodErr[0].Err.Error()}
 					}
-					return kafkaErrors{len(prodErr), prodErr[0].Err.Error()}
 				}
+				return err
 			}
-			return err
+			startIndex = i + 1
+			msgsSize = 0
 		}
 	}
 	return nil
