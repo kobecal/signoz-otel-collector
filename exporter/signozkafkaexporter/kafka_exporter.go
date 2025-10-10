@@ -136,6 +136,10 @@ func (e *kafkaLogsProducer) logsDataPusher(ctx context.Context, ld plog.Logs) er
 			if err != nil && !errors.Is(err, sarama.ErrMessageSizeTooLarge) {
 				return err
 			}
+			if errors.Is(err, sarama.ErrMessageSizeTooLarge) {
+				// if still too large, drop the messages
+				e.logger.Info("Dropping messages info", zap.Any("resource", ld.ResourceLogs().At(0).Resource().Attributes().AsRaw()))
+			}
 			startIndex = i + 1
 			msgsSize = 0
 		}
