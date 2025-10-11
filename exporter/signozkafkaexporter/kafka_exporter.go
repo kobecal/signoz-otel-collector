@@ -116,35 +116,23 @@ func (e *kafkaLogsProducer) logsDataPusher(ctx context.Context, ld plog.Logs) er
 		return consumererror.NewPermanent(err)
 	}
 
-	if len(messages) <= 1000 {
-		err := e.sendMessages(messages)
-		if !errors.Is(err, sarama.ErrMessageSizeTooLarge) {
-			return err
+	err = e.producer.SendMessages(messages)
+	if err == nil {
+		return nil
+	}
+	var prodErr sarama.ProducerErrors
+	if errors.As(err, &prodErr) {
+		if len(prodErr) > 0 {
+			e.logger.Error("Failed to deliver messages", zap.Int("message count", len(messages)), zap.Int("log count", ld.LogRecordCount()), zap.String("error", prodErr[0].Err.Error()))
+			// not retryable if message was too large, drop the messages
+			if errors.Is(prodErr[0].Err, sarama.ErrMessageSizeTooLarge) {
+				e.logger.Info("Dropping messages that are too large to be delivered to Kafka")
+				return nil
+			}
+			return kafkaErrors{len(prodErr), prodErr[0].Err.Error()}
 		}
 	}
-	// accumulate message lengths, if > 8MB then send in batches
-	// 8MB is chosen because its less than max Kafka message size of 10MB
-	// and some overhead for encoding
-	var startIndex, msgsSize int
-	for i, msg := range messages {
-		if msg.Value != nil {
-			msgsSize += msg.Value.Length()
-		}
-		// send if accumulated size is > 8MB or its the last message
-		if msgsSize >= 8*1024*1024 || i == len(messages)-1 {
-			err := e.sendMessages(messages[startIndex : i+1])
-			if err != nil && !errors.Is(err, sarama.ErrMessageSizeTooLarge) {
-				return err
-			}
-			if errors.Is(err, sarama.ErrMessageSizeTooLarge) {
-				// if still too large, drop the messages
-				e.logger.Info("Dropping messages info", zap.Any("resource", ld.ResourceLogs().At(0).Resource().Attributes().AsRaw()))
-			}
-			startIndex = i + 1
-			msgsSize = 0
-		}
-	}
-	return nil
+	return err
 }
 
 func (e *kafkaLogsProducer) sendMessages(messages []*sarama.ProducerMessage) error {
@@ -167,6 +155,44 @@ func (e *kafkaLogsProducer) sendMessages(messages []*sarama.ProducerMessage) err
 	}
 	return err
 }
+
+// split ld *plog.Logs into smaller chunks 8MB or less
+// func (e *kafkaLogsProducer) splitLogData(ld *plog.Logs) []*plog.Logs {
+// 	var result []*plog.Logs
+// 	var currentSize int
+// 	var currentLogs plog.Logs
+// 	currentLogs = plog.NewLogs()
+// 	for rlIdx := 0; rlIdx < ld.ResourceLogs().Len(); rlIdx++ {
+// 		rl := ld.ResourceLogs().At(rlIdx)
+// 		newRL := currentLogs.ResourceLogs().AppendEmpty()
+// 		rl.Resource().CopyTo(newRL.Resource())
+// 		for slIdx := 0; slIdx < rl.ScopeLogs().Len(); slIdx++ {
+// 			sl := rl.ScopeLogs().At(slIdx)
+// 			newSL := newRL.ScopeLogs().AppendEmpty()
+// 			sl.Scope().CopyTo(newSL.Scope())
+// 			for lrIdx := 0; lrIdx < sl.LogRecords().Len(); lrIdx++ {
+// 				lr := sl.LogRecords().At(lrIdx)
+// 				lrSize := lr.Body().Bytes().Len()
+// 				if currentSize+lrSize > 8*1024*1024 { // 8MB
+// 					// start a new Logs
+// 					result = append(result, &currentLogs)
+// 					currentLogs = plog.NewLogs()
+// 					currentSize = 0
+// 					newRL = currentLogs.ResourceLogs().AppendEmpty()
+// 					rl.Resource().CopyTo(newRL.Resource())
+// 					newSL = newRL.ScopeLogs().AppendEmpty()
+// 					sl.Scope().CopyTo(newSL.Scope())
+// 				}
+// 				lr.CopyTo(newSL.LogRecords().AppendEmpty())
+// 				currentSize += lrSize
+// 			}
+// 		}
+// 	}
+// 	if currentLogs.LogRecordCount() > 0 {
+// 		result = append(result, &currentLogs)
+// 	}
+// 	return result
+// }
 
 func (e *kafkaLogsProducer) normalizeLogData(ld *plog.Logs) {
 	for rlIdx := 0; rlIdx < ld.ResourceLogs().Len(); rlIdx++ {
