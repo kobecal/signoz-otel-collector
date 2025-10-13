@@ -107,26 +107,18 @@ type kafkaLogsProducer struct {
 func (e *kafkaLogsProducer) logsDataPusher(ctx context.Context, ld plog.Logs) error {
 	e.normalizeLogData(&ld)
 
-	kafkaTopicPrefix := getKafkaTopicPrefixFromClientMetadata(client.FromContext(ctx).Metadata)
-
-	kafkaTopic := fmt.Sprintf("%s_logs", kafkaTopicPrefix)
-	kafkaTopic = "ib-otel-logs-v1"
-	messages, err := e.marshaler.Marshal(ld, kafkaTopic)
-	if err != nil {
-		return consumererror.NewPermanent(err)
-	}
-
-	err = e.producer.SendMessages(messages)
-	if err == nil {
-		return nil
-	}
+	// kafkaTopicPrefix := getKafkaTopicPrefixFromClientMetadata(client.FromContext(ctx).Metadata)
+	// kafkaTopic := fmt.Sprintf("%s_logs", kafkaTopicPrefix)
+	err := e.sendLog(ld)
 	var prodErr sarama.ProducerErrors
 	if errors.As(err, &prodErr) {
 		if len(prodErr) > 0 {
-			e.logger.Error("Failed to deliver messages", zap.Int("message count", len(messages)), zap.Int("log count", ld.LogRecordCount()), zap.String("error", prodErr[0].Err.Error()))
+			e.logger.Error("Failed to deliver messages", zap.Int("log count", ld.LogRecordCount()), zap.String("error", prodErr[0].Err.Error()))
 			// not retryable if message was too large, drop the messages
 			if errors.Is(prodErr[0].Err, sarama.ErrMessageSizeTooLarge) {
-				e.logger.Info("Dropping messages that are too large to be delivered to Kafka")
+				if err := e.logsDataPusherChunked(ctx, ld); err != nil {
+					e.logger.Error("Failed to deliver chunked messages, dropping logs", zap.Int("log count", ld.LogRecordCount()), zap.String("error", err.Error()))
+				}
 				return nil
 			}
 			return kafkaErrors{len(prodErr), prodErr[0].Err.Error()}
@@ -135,64 +127,67 @@ func (e *kafkaLogsProducer) logsDataPusher(ctx context.Context, ld plog.Logs) er
 	return err
 }
 
-func (e *kafkaLogsProducer) sendMessages(messages []*sarama.ProducerMessage) error {
-	err := e.producer.SendMessages(messages)
-	if err == nil {
-		return nil
+func (e *kafkaLogsProducer) sendLog(ld plog.Logs) error {
+	kafkaTopic := "ib-otel-logs-v1"
+	messages, err := e.marshaler.Marshal(ld, kafkaTopic)
+	if err != nil {
+		return consumererror.NewPermanent(err)
 	}
-	var prodErr sarama.ProducerErrors
-	if errors.As(err, &prodErr) {
-		if len(prodErr) > 0 {
-			e.logger.Error("Failed to deliver messages", zap.Int("logCount", len(messages)), zap.String("error", prodErr[0].Err.Error()))
-			// not retryable if message was too large, drop the messages
-			// Use sarama.ErrMessageSizeTooLarge for robust error checking
-			if errors.Is(prodErr[0].Err, sarama.ErrMessageSizeTooLarge) {
-				e.logger.Info("Dropping messages that are too large to be delivered to Kafka")
-				return sarama.ErrMessageSizeTooLarge
-			}
-			return kafkaErrors{len(prodErr), prodErr[0].Err.Error()}
-		}
+	err = e.producer.SendMessages(messages)
+	if err != nil {
+		return err
 	}
-	return err
+	return nil
 }
 
-// split ld *plog.Logs into smaller chunks 8MB or less
-// func (e *kafkaLogsProducer) splitLogData(ld *plog.Logs) []*plog.Logs {
-// 	var result []*plog.Logs
-// 	var currentSize int
-// 	var currentLogs plog.Logs
-// 	currentLogs = plog.NewLogs()
-// 	for rlIdx := 0; rlIdx < ld.ResourceLogs().Len(); rlIdx++ {
-// 		rl := ld.ResourceLogs().At(rlIdx)
-// 		newRL := currentLogs.ResourceLogs().AppendEmpty()
-// 		rl.Resource().CopyTo(newRL.Resource())
-// 		for slIdx := 0; slIdx < rl.ScopeLogs().Len(); slIdx++ {
-// 			sl := rl.ScopeLogs().At(slIdx)
-// 			newSL := newRL.ScopeLogs().AppendEmpty()
-// 			sl.Scope().CopyTo(newSL.Scope())
-// 			for lrIdx := 0; lrIdx < sl.LogRecords().Len(); lrIdx++ {
-// 				lr := sl.LogRecords().At(lrIdx)
-// 				lrSize := lr.Body().Bytes().Len()
-// 				if currentSize+lrSize > 8*1024*1024 { // 8MB
-// 					// start a new Logs
-// 					result = append(result, &currentLogs)
-// 					currentLogs = plog.NewLogs()
-// 					currentSize = 0
-// 					newRL = currentLogs.ResourceLogs().AppendEmpty()
-// 					rl.Resource().CopyTo(newRL.Resource())
-// 					newSL = newRL.ScopeLogs().AppendEmpty()
-// 					sl.Scope().CopyTo(newSL.Scope())
-// 				}
-// 				lr.CopyTo(newSL.LogRecords().AppendEmpty())
-// 				currentSize += lrSize
-// 			}
-// 		}
-// 	}
-// 	if currentLogs.LogRecordCount() > 0 {
-// 		result = append(result, &currentLogs)
-// 	}
-// 	return result
-// }
+// calculate the size of ld plog.Logs in bytes
+// if size > 8MB, split the logs into multiple messages
+// and send them separately
+func (e *kafkaLogsProducer) logsDataPusherChunked(ctx context.Context, ld plog.Logs) error {
+	byteSize := 0
+	chunk := plog.NewLogs()
+	for i := 0; i < ld.ResourceLogs().Len(); i++ {
+		resourceLogs := ld.ResourceLogs().At(i)
+		resourceLogs.CopyTo(chunk.ResourceLogs().AppendEmpty())
+
+		for slIdx := 0; slIdx < resourceLogs.ScopeLogs().Len(); slIdx++ {
+			scopeLogs := resourceLogs.ScopeLogs().At(slIdx)
+			for lrIdx := 0; lrIdx < scopeLogs.LogRecords().Len(); lrIdx++ {
+				byteSize += len([]byte(scopeLogs.LogRecords().At(lrIdx).Body().AsString())) + getKeyValueByteSize(scopeLogs.LogRecords().At(lrIdx).Attributes().AsRaw())
+			}
+		}
+
+		// if byte size exceeds 8MB, send the chunk
+		if byteSize >= 8*1024*1024 || i == ld.ResourceLogs().Len()-1 {
+			err := e.sendLog(chunk)
+			if err != nil {
+				return err
+			}
+			e.logger.Info("Sent chunked logs", zap.Int("logCount", chunk.LogRecordCount()), zap.Int("byteSize", byteSize))
+			byteSize = 0
+			chunk = plog.NewLogs()
+		}
+	}
+	return nil
+}
+
+func getKeyValueByteSize(mp map[string]any) int {
+	size := 0
+	for key, value := range mp {
+		size += len(key)
+		switch v := value.(type) {
+		case string:
+			size += len(v)
+		case int, int32, int64, float32, float64, bool:
+			size += 8
+		case []byte:
+			size += len(v)
+		default:
+			size += 16
+		}
+	}
+	return size
+}
 
 func (e *kafkaLogsProducer) normalizeLogData(ld *plog.Logs) {
 	for rlIdx := 0; rlIdx < ld.ResourceLogs().Len(); rlIdx++ {
