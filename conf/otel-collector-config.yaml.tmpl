@@ -59,8 +59,8 @@ processors:
     limit_mib: 6044
     spike_limit_mib: 1024
   batch:
-    send_batch_size: 50
-    timeout: 1s
+    send_batch_size: 30
+    timeout: 3s
   batch/consuming:
     send_batch_size: 70000
     timeout: 10s
@@ -194,8 +194,7 @@ service:
       - otlp
     logs/httplogs:
       exporters:
-      - clickhouselogsexporter/node1
-      - metadataexporter
+      - signozkafkaexporter/logs
       processors:
       - memory_limiter
       - batch/httplog
