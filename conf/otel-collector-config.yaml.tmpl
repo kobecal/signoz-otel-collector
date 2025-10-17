@@ -46,6 +46,11 @@ exporters:
     producer:
       compression: snappy
       max_message_bytes: 5000000
+  otlp:
+    endpoint: tempo-prod-tempo-stack-1-distributor.monitoring.svc.cluster.local:4317
+    tls:
+      insecure: true
+      insecure_skip_verify: true
 extensions:
   health_check:
     endpoint: 0.0.0.0:13133
@@ -242,6 +247,7 @@ service:
       exporters:
       - clickhousetraces
       - metadataexporter
+      - otlp
       processors:
       - memory_limiter
       - signozspanmetrics/delta
