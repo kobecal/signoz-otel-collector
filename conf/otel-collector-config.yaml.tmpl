@@ -69,6 +69,9 @@ processors:
   batch/consuming:
     send_batch_size: 70000
     timeout: 10s
+  batch/httplog:
+    send_batch_size: 5000
+    timeout: 10s
   signozspanmetrics/delta:
     aggregation_temporality: AGGREGATION_TEMPORALITY_DELTA
     dimensions:
@@ -194,6 +197,13 @@ service:
       - batch
       receivers:
       - otlp
+    logs/httplogs:
+      exporters:
+      - signozkafkaexporter/logs
+      processors:
+      - memory_limiter
+      - batch/httplog
+      receivers:
       - httplogreceiver/heroku
       - httplogreceiver/json
     logs/consuming:
