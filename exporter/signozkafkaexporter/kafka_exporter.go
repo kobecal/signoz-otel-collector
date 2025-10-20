@@ -113,12 +113,9 @@ func (e *kafkaLogsProducer) logsDataPusher(ctx context.Context, ld plog.Logs) er
 	var prodErr sarama.ProducerErrors
 	if errors.As(err, &prodErr) {
 		if len(prodErr) > 0 {
-			e.logger.Error("Failed to deliver messages", zap.Int("log count", ld.LogRecordCount()), zap.String("error", prodErr[0].Err.Error()))
-			// not retryable if message was too large, drop the messages
+			// not retryable if message was too large, drop the messages after failing to split and send in chunks
 			if errors.Is(prodErr[0].Err, sarama.ErrMessageSizeTooLarge) {
-				if err := e.logsDataPusherChunked(ctx, ld); err != nil {
-					e.logger.Error("Failed to deliver chunked messages, dropping logs", zap.Int("log count", ld.LogRecordCount()), zap.String("error", err.Error()))
-				}
+				_ = e.logsDataPusherChunked(ctx, ld)
 				return nil
 			}
 			return kafkaErrors{len(prodErr), prodErr[0].Err.Error()}
@@ -135,6 +132,7 @@ func (e *kafkaLogsProducer) sendLog(ld plog.Logs) error {
 	}
 	err = e.producer.SendMessages(messages)
 	if err != nil {
+		e.logger.Error("Failed to deliver logs", zap.Int("log count", ld.LogRecordCount()), zap.Int("byte size", messages[0].ByteSize(2)), zap.String("error", err.Error()))
 		return err
 	}
 	return nil
@@ -157,8 +155,9 @@ func (e *kafkaLogsProducer) logsDataPusherChunked(ctx context.Context, ld plog.L
 			}
 		}
 
-		// if byte size exceeds 4MB, send the chunk
-		if byteSize >= 4*1024*1024 || i == ld.ResourceLogs().Len()-1 {
+		// if byte size exceeds 1MB, send the chunk
+		// because of the byte size calculation
+		if byteSize >= 1*1024*1024 || i == ld.ResourceLogs().Len()-1 {
 			err := e.sendLog(chunk)
 			if err != nil {
 				e.logger.Error("Failed to deliver chunked logs", zap.Int("logCount", chunk.LogRecordCount()), zap.Int("byteSize", byteSize), zap.String("error", err.Error()))
