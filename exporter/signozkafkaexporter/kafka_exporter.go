@@ -157,10 +157,11 @@ func (e *kafkaLogsProducer) logsDataPusherChunked(ctx context.Context, ld plog.L
 			}
 		}
 
-		// if byte size exceeds 8MB, send the chunk
-		if byteSize >= 8*1024*1024 || i == ld.ResourceLogs().Len()-1 {
+		// if byte size exceeds 4MB, send the chunk
+		if byteSize >= 4*1024*1024 || i == ld.ResourceLogs().Len()-1 {
 			err := e.sendLog(chunk)
 			if err != nil {
+				e.logger.Error("Failed to deliver chunked logs", zap.Int("logCount", chunk.LogRecordCount()), zap.Int("byteSize", byteSize), zap.String("error", err.Error()))
 				return err
 			}
 			e.logger.Info("Sent chunked logs", zap.Int("logCount", chunk.LogRecordCount()), zap.Int("byteSize", byteSize))
