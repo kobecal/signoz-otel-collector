@@ -77,7 +77,7 @@ receivers:
   signozkafkareceiver/logs: &kafka_logs_receiver
     topic: ib-otel-logs-v1
     brokers: [{{ .Env.KAFKA_HOST }}]
-    group_id: cg-ib-otel-logs-v2
+    group_id: {{ .Env.KAFKA_CONSUMER_GROUP_ID }}
     initial_offset: latest
     auth:
       sasl:

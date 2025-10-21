@@ -228,6 +228,20 @@ func (cfg *KafkaConfig) setEnv() error {
 	return nil
 }
 
+func setOtherEnv() error {
+	env := os.Getenv("NODE_ENV")
+	if env == "staging" || env == "production" {
+		if err := os.Setenv("KAFKA_CONSUMER_GROUP_ID", "cg-ib-otel-logs-v2"); err != nil {
+			return fmt.Errorf("failed to set env var %q: %w", "KAFKA_CONSUMER_GROUP_ID", err)
+		}
+	} else {
+		if err := os.Setenv("KAFKA_CONSUMER_GROUP_ID", "cg-ib-otel-logs-v1"); err != nil {
+			return fmt.Errorf("failed to set env var %q: %w", "KAFKA_CONSUMER_GROUP_ID", err)
+		}
+	}
+	return nil
+}
+
 func inKeyList(key string) bool {
 	keyList := []string{
 		"EXTERNAL_CH_PASSWORD",
