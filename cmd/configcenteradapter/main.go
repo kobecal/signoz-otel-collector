@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"strings"
 
 	cc "github.com/AfterShip/config-center-sdk-go"
 	ccAPI "github.com/AfterShip/config-center-sdk-go/api"
@@ -24,6 +25,52 @@ type ProductionConfig struct {
 	ChConfig    *ChConfig      `config:"db-auth.ch.pltf-ib-otel-collector"`
 	KafkaConfig *KafkaConfig   `config:"db-auth.kafka.infra-vector.pltf-ib-otel-collector"`
 	Extra       []*ccAPI.Entry `config:"*"`
+}
+
+type ConsumerTestingConfig struct {
+	ChConfig    *ChConfig      `config:"db-auth.ch.infra"`
+	KafkaConfig *KafkaConfig   `config:"db-auth.kafka.kafka-01.pltf-ib-otel-consumer"`
+	Extra       []*ccAPI.Entry `config:"*"`
+}
+
+func (c *ConsumerTestingConfig) toConfig() Config {
+	return Config{
+		ChConfig:    c.ChConfig,
+		KafkaConfig: c.KafkaConfig,
+		Extra:       c.Extra,
+	}
+}
+
+func (c *ConsumerTestingConfig) setPointer() {
+	if c.ChConfig == nil {
+		c.ChConfig = &ChConfig{}
+	}
+	if c.KafkaConfig == nil {
+		c.KafkaConfig = &KafkaConfig{}
+	}
+}
+
+type ConsumerProductionConfig struct {
+	ChConfig    *ChConfig      `config:"db-auth.ch.pltf-ib-otel-consumer"`
+	KafkaConfig *KafkaConfig   `config:"db-auth.kafka.infra-vector.pltf-ib-otel-consumer"`
+	Extra       []*ccAPI.Entry `config:"*"`
+}
+
+func (c *ConsumerProductionConfig) toConfig() Config {
+	return Config{
+		ChConfig:    c.ChConfig,
+		KafkaConfig: c.KafkaConfig,
+		Extra:       c.Extra,
+	}
+}
+
+func (c *ConsumerProductionConfig) setPointer() {
+	if c.ChConfig == nil {
+		c.ChConfig = &ChConfig{}
+	}
+	if c.KafkaConfig == nil {
+		c.KafkaConfig = &KafkaConfig{}
+	}
 }
 
 func (c *TestingConfig) toConfig() Config {
@@ -85,10 +132,19 @@ type ChConfig struct {
 func main() {
 	env := os.Getenv("NODE_ENV")
 	var cfgt ConfigTransformer
-	if env == "staging" || env == "production" {
-		cfgt = new(ProductionConfig)
+	appName := os.Getenv("APP_NAME")
+	if strings.Contains(appName, "otel-consumer") {
+		if env == "staging" || env == "production" {
+			cfgt = new(ConsumerProductionConfig)
+		} else {
+			cfgt = new(ConsumerTestingConfig)
+		}
 	} else {
-		cfgt = new(TestingConfig)
+		if env == "staging" || env == "production" {
+			cfgt = new(ProductionConfig)
+		} else {
+			cfgt = new(TestingConfig)
+		}
 	}
 	cfgt.setPointer()
 	if err := cc.Once(cfgt); err != nil {

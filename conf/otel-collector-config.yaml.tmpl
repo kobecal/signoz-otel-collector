@@ -47,7 +47,7 @@ exporters:
       compression: snappy
       max_message_bytes: 5000000
   otlp:
-    endpoint: tempo-prod-tempo-stack-1-distributor.monitoring.svc.cluster.local:4317
+    endpoint: {{ .Env.TEMPO_HOST }}
     tls:
       insecure: true
       insecure_skip_verify: true

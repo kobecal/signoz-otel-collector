@@ -9,7 +9,12 @@ if [[ -f "/tmp/env_vars" ]]; then
 	rm -f /tmp/env_vars  # 清理临时文件
 fi
 
-gomplate -f /conf/otel-collector-config.yaml.tmpl -o /conf/otel-collector-config.yaml
+# if APP_NAME contains "otel-consumer", use otel-consumer-config.yaml.tmpl
+if [[ "$APP_NAME" == *"otel-consumer"* ]]; then
+	gomplate -f /conf/otel-consumer-config.yaml.tmpl -o /conf/otel-collector-config.yaml
+else
+	gomplate -f /conf/otel-collector-config.yaml.tmpl -o /conf/otel-collector-config.yaml
+fi
 gomplate -f /conf/otel-collector-opamp-config.yaml.tmpl -o /conf/otel-collector-opamp-config.yaml
 
 echo "=== Starting SigNoz Collector ==="

@@ -1,0 +1,139 @@
+exporters:
+  clickhouselogsexporter:
+    dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
+    timeout: 10s
+    use_new_schema: true
+    sending_queue:
+      enabled: true
+      num_consumers: 20
+      queue_size: 500
+  clickhouselogsexporter/node1:
+    dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR_1 }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
+    timeout: 10s
+    use_new_schema: true
+    sending_queue:
+      enabled: true
+      num_consumers: 20
+      queue_size: 500
+  clickhouselogsexporter/node2:
+    dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR_2 }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
+    timeout: 10s
+    use_new_schema: true
+    sending_queue:
+      enabled: true
+      num_consumers: 20
+      queue_size: 500
+  clickhousemetricswrite:
+    disable_v2: true
+    endpoint: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/{{ .Env.EXTERNAL_CH_METRIC_DB }}
+    resource_to_telemetry_conversion:
+      enabled: true
+    timeout: 15s
+    write_ts_to_v4: true
+  clickhousetraces:
+    datasource: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/{{ .Env.EXTERNAL_CH_TRACE_DB }}
+    low_cardinal_exception_grouping: false
+    use_new_schema: true
+  metadataexporter:
+    cache:
+      provider: in_memory
+    dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/signoz_metadata
+    timeout: 10s
+  signozclickhousemetrics:
+    dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/{{ .Env.EXTERNAL_CH_METRIC_DB }}
+    timeout: 45s
+  signozkafkaexporter/logs:
+    topic: ib-otel-logs-v1
+    brokers: [{{ .Env.KAFKA_HOST }}]
+    auth:
+      sasl:
+        mechanism: {{ .Env.KAFKA_MECHANISM }}
+        username: {{ .Env.KAFKA_USERNAME }}
+        password: {{ .Env.KAFKA_PASSWORD }}
+    metadata:
+      retry:
+        max: 5
+        backoff: 6s
+    encoding: otlp_proto
+    producer:
+      compression: snappy
+      max_message_bytes: 5000000
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+  pprof:
+    endpoint: localhost:1777
+  zpages:
+    endpoint: localhost:55679
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 2560
+    spike_limit_mib: 512
+  batch:
+    send_batch_size: 70000
+    timeout: 10s
+receivers:
+  signozkafkareceiver/logs: &kafka_logs_receiver
+    topic: ib-otel-logs-v1
+    brokers: [{{ .Env.KAFKA_HOST }}]
+    group_id: cg-ib-otel-logs-v2
+    initial_offset: latest
+    auth:
+      sasl:
+        mechanism: {{ .Env.KAFKA_MECHANISM }}
+        username: {{ .Env.KAFKA_USERNAME }}
+        password: {{ .Env.KAFKA_PASSWORD }}
+    metadata:
+        retry:
+          max: 5
+          backoff: 6s
+    sarama_consumer_config:
+      fetch_min_bytes: 1
+      fetch_default_bytes: 128000
+      fetch_max_bytes: 2560000
+      max_processing_time: 10s
+      messages_channel_size: 10000
+      consumer_group_session_timeout: 60s
+  signozkafkareceiver/logs1:
+    <<: *kafka_logs_receiver
+  signozkafkareceiver/logs2:
+    <<: *kafka_logs_receiver
+service:
+  extensions:
+  - health_check
+  - zpages
+  - pprof
+  pipelines:
+    logs:
+      exporters:
+      - clickhouselogsexporter
+      - metadataexporter
+      processors:
+      - memory_limiter
+      - batch
+      receivers:
+      - signozkafkareceiver/logs
+    logs/consuming1:
+      exporters:
+      - clickhouselogsexporter/node1
+      - metadataexporter
+      processors:
+      - memory_limiter
+      - batch
+      receivers:
+      - signozkafkareceiver/logs1
+    logs/consuming2:
+      exporters:
+      - clickhouselogsexporter/node2
+      - metadataexporter
+      processors:
+      - memory_limiter
+      - batch
+      receivers:
+      - signozkafkareceiver/logs2
+  telemetry:
+    logs:
+      encoding: json
+    metrics:
+      address: 0.0.0.0:10000
