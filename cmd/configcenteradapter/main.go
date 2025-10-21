@@ -28,7 +28,7 @@ type ProductionConfig struct {
 }
 
 type ConsumerTestingConfig struct {
-	ChConfig    *ChConfig      `config:"db-auth.ch.infra"`
+	ChConfig    *ChConfig      `config:"db-auth.ch.aftership-test"`
 	KafkaConfig *KafkaConfig   `config:"db-auth.kafka.kafka-01.pltf-ib-otel-consumer"`
 	Extra       []*ccAPI.Entry `config:"*"`
 }
@@ -51,7 +51,7 @@ func (c *ConsumerTestingConfig) setPointer() {
 }
 
 type ConsumerProductionConfig struct {
-	ChConfig    *ChConfig      `config:"db-auth.ch.pltf-ib-otel-consumer"`
+	ChConfig    *ChConfig      `config:"db-auth.ch.logs"`
 	KafkaConfig *KafkaConfig   `config:"db-auth.kafka.infra-vector.pltf-ib-otel-consumer"`
 	Extra       []*ccAPI.Entry `config:"*"`
 }
