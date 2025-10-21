@@ -168,6 +168,11 @@ func main() {
 		}
 	}
 
+	// print ch user
+	if cfg.ChConfig != nil {
+		fmt.Printf("Clickhouse user: %s\n", cfg.ChConfig.User)
+	}
+
 	// Transform config to environment variables
 	for _, entry := range cfg.Extra {
 		if !inKeyList(entry.Key) {
