@@ -168,9 +168,9 @@ func main() {
 		}
 	}
 
-	// print ch user
-	if cfg.ChConfig != nil {
-		fmt.Printf("Clickhouse user: %s\n", cfg.ChConfig.User)
+	if err := setOtherEnv(); err != nil {
+		fmt.Fprintf(os.Stderr, "Failed to set other env vars: %v\n", err)
+		os.Exit(1)
 	}
 
 	// Transform config to environment variables
