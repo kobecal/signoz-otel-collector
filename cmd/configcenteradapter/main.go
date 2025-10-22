@@ -177,7 +177,7 @@ func main() {
 	for _, entry := range cfg.Extra {
 		fmt.Printf("Setting environment variable %q to %d\n", entry.Key, len(entry.Value))
 		// only support string values
-		if entry.Type == "secret" {
+		if entry.Type == "secret" || entry.Encoding == "json" {
 			continue
 		}
 		if err := os.Setenv(entry.Key, entry.Value); err != nil {
