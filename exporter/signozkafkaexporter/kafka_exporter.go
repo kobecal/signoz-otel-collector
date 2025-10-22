@@ -109,7 +109,7 @@ func (e *kafkaLogsProducer) logsDataPusher(ctx context.Context, ld plog.Logs) er
 
 	// kafkaTopicPrefix := getKafkaTopicPrefixFromClientMetadata(client.FromContext(ctx).Metadata)
 	// kafkaTopic := fmt.Sprintf("%s_logs", kafkaTopicPrefix)
-	err := e.sendLog(ld)
+	err := e.sendLog(ctx, ld)
 	var prodErr sarama.ProducerErrors
 	if errors.As(err, &prodErr) {
 		if len(prodErr) > 0 {
@@ -124,19 +124,25 @@ func (e *kafkaLogsProducer) logsDataPusher(ctx context.Context, ld plog.Logs) er
 	return err
 }
 
-func (e *kafkaLogsProducer) sendLog(ld plog.Logs) error {
-	kafkaTopic := "ib-otel-logs-v1"
-	messages, err := e.marshaler.Marshal(ld, kafkaTopic)
+func (e *kafkaLogsProducer) sendLog(ctx context.Context, ld plog.Logs) error {
+	messages, err := e.marshaler.Marshal(ld, topic)
 	if err != nil {
 		return consumererror.NewPermanent(err)
 	}
-	err = e.producer.SendMessages(messages)
+	// if the message size is greater than 9MB, split the logs into smaller chunks and send them separately
+	if len(messages) > 0 && messages[0].ByteSize(2) > 9*1024*1024 {
+		err = e.logsDataPusherChunked(ctx, ld)
+	} else {
+		err = e.producer.SendMessages(messages)
+	}
 	if err != nil {
 		e.logger.Error("Failed to deliver logs", zap.Int("log count", ld.LogRecordCount()), zap.Int("byte size", messages[0].ByteSize(2)), zap.String("error", err.Error()))
-		return err
 	}
-	return nil
+	return err
 }
+
+// TODO 做成配置项
+var topic = "ib-otel-logs-v1"
 
 // calculate the size of ld plog.Logs in bytes
 // if size > 8MB, split the logs into multiple messages
@@ -158,9 +164,13 @@ func (e *kafkaLogsProducer) logsDataPusherChunked(ctx context.Context, ld plog.L
 		// if byte size exceeds 1MB, send the chunk
 		// because of the byte size calculation
 		if byteSize >= 1*1024*1024 || i == ld.ResourceLogs().Len()-1 {
-			err := e.sendLog(chunk)
+			messages, err := e.marshaler.Marshal(ld, topic)
 			if err != nil {
-				e.logger.Error("Failed to deliver chunked logs", zap.Int("logCount", chunk.LogRecordCount()), zap.Int("byteSize", byteSize), zap.String("error", err.Error()))
+				return consumererror.NewPermanent(err)
+			}
+			err = e.producer.SendMessages(messages)
+			if err != nil {
+				e.logger.Error("Failed to deliver chunked logs", zap.Int("logCount", chunk.LogRecordCount()), zap.Int("byteSize", byteSize), zap.Int("message size", messages[0].ByteSize(2)), zap.String("error", err.Error()))
 				return err
 			}
 			e.logger.Info("Sent chunked logs", zap.Int("logCount", chunk.LogRecordCount()), zap.Int("byteSize", byteSize))
