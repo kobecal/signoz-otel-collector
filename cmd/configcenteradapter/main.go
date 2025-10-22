@@ -168,21 +168,14 @@ func main() {
 		}
 	}
 
-	if err := setOtherEnv(); err != nil {
-		fmt.Fprintf(os.Stderr, "Failed to set other env vars: %v\n", err)
-		os.Exit(1)
-	}
+	// if err := setOtherEnv(); err != nil {
+	// 	fmt.Fprintf(os.Stderr, "Failed to set other env vars: %v\n", err)
+	// 	os.Exit(1)
+	// }
 
 	// Transform config to environment variables
 	for _, entry := range cfg.Extra {
-		if !inKeyList(entry.Key) {
-			// Skip keys that are not in the list
-			continue
-		}
-		// add debug log
-		if env == "testing" || env == "development" {
-			fmt.Printf("Setting environment variable %q to %d\n", entry.Key, len(entry.Value))
-		}
+		fmt.Printf("Setting environment variable %q to %d\n", entry.Key, len(entry.Value))
 		// only support string values
 		if err := os.Setenv(entry.Key, entry.Value); err != nil {
 			fmt.Fprintf(os.Stderr, "Failed to set env var %q: %v\n", entry.Key, err)
@@ -228,19 +221,32 @@ func (cfg *KafkaConfig) setEnv() error {
 	return nil
 }
 
-func setOtherEnv() error {
-	env := os.Getenv("NODE_ENV")
-	if env == "staging" || env == "production" {
-		if err := os.Setenv("KAFKA_CONSUMER_GROUP_ID", "cg-ib-otel-logs-v2"); err != nil {
-			return fmt.Errorf("failed to set env var %q: %w", "KAFKA_CONSUMER_GROUP_ID", err)
-		}
-	} else {
-		if err := os.Setenv("KAFKA_CONSUMER_GROUP_ID", "cg-ib-otel-logs-v1"); err != nil {
-			return fmt.Errorf("failed to set env var %q: %w", "KAFKA_CONSUMER_GROUP_ID", err)
-		}
-	}
-	return nil
-}
+// var productionMapEnv = map[string]string{
+// 	"KAFKA_CONSUMER_GROUP_ID": "cg-ib-otel-logs-v2",
+// 	"TEMPO_HOST":              "tempo-prod-tempo-stack-1-distributor.monitoring.svc.cluster.local:4317",
+// }
+
+// var testingMapEnv = map[string]string{
+// 	"KAFKA_CONSUMER_GROUP_ID": "cg-ib-otel-logs-v1",
+// 	"TEMPO_HOST":              "tempo-simplest-distributor.default.svc.cluster.local:4317",
+// }
+
+// func setOtherEnv() error {
+// 	env := os.Getenv("NODE_ENV")
+// 	if env == "staging" || env == "production" {
+// 		return setEnvFromMap(productionMapEnv)
+// 	}
+// 	return setEnvFromMap(testingMapEnv)
+// }
+
+// func setEnvFromMap(envMap map[string]string) error {
+// 	for key, value := range envMap {
+// 		if err := os.Setenv(key, value); err != nil {
+// 			return fmt.Errorf("failed to set env var %q: %w", key, err)
+// 		}
+// 	}
+// 	return nil
+// }
 
 func inKeyList(key string) bool {
 	keyList := []string{
