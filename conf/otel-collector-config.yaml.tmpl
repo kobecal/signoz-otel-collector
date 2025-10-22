@@ -49,13 +49,19 @@ extensions:
 processors:
   memory_limiter:
     check_interval: 1s
-    limit_mib: 3584
-    spike_limit_mib: 1024
+    limit_mib: 3200
+    spike_limit_mib: 512
   batch:
     send_batch_size: 60
     timeout: 2s
   batch/httplog:
     send_batch_size: 5000
+    timeout: 10s
+  batch/metrics:
+    send_batch_size: 10000
+    timeout: 10s
+  batch/traces:
+    send_batch_size: 10000
     timeout: 10s
   signozspanmetrics/delta:
     aggregation_temporality: AGGREGATION_TEMPORALITY_DELTA
@@ -135,7 +141,7 @@ service:
       - signozclickhousemetrics
       processors:
       - memory_limiter
-      - batch/consuming
+      - batch/metrics
       receivers:
       - otlp
     traces:
@@ -146,7 +152,7 @@ service:
       processors:
       - memory_limiter
       - signozspanmetrics/delta
-      - batch/consuming
+      - batch/traces
       receivers:
       - otlp
       - jaeger
