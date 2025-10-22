@@ -49,8 +49,8 @@ extensions:
 processors:
   memory_limiter:
     check_interval: 1s
-    limit_mib: 3200
-    spike_limit_mib: 512
+    limit_mib: {{ .Env.MEMORY_LIMIT_MIB }}
+    spike_limit_mib: {{ .Env.MEMORY_SPIKE_LIMIT_MIB }}
   batch:
     send_batch_size: 60
     timeout: 2s
