@@ -410,13 +410,16 @@ func (c *kafkaLogsConsumer) Start(_ context.Context, host component.Host) error 
 		baseConsumerGroupHandler: baseConsumerGroupHandler{
 			group:           c.consumerGroup,
 			logger:          c.settings.Logger,
-			retryInterval:   1 * time.Second,
+			retryInterval:   5 * time.Second, // updated by Kobe, from 1s to 5s
 			pausePartition:  make(chan struct{}),
 			resumePartition: make(chan struct{}),
 			metrics:         metrics,
 		},
 	}
 	go func() {
+		// Added by Kobe, Sleep for 10s before starting the consume loop to allow memory limiter to stabilize
+		// Make sure the healthcheck extension reports healthy before starting the consume loop
+		time.Sleep(10 * time.Second)
 		if err := c.consumeLoop(ctx, logsConsumerGroup); !errors.Is(err, context.Canceled) {
 			componentstatus.ReportStatus(host, componentstatus.NewFatalErrorEvent(err))
 		}
