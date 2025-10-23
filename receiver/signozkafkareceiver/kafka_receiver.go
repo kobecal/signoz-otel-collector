@@ -410,7 +410,7 @@ func (c *kafkaLogsConsumer) Start(_ context.Context, host component.Host) error 
 		baseConsumerGroupHandler: baseConsumerGroupHandler{
 			group:           c.consumerGroup,
 			logger:          c.settings.Logger,
-			retryInterval:   5 * time.Second, // updated by Kobe, from 1s to 5s
+			retryInterval:   10 * time.Second, // updated by Kobe, from 1s to 10s
 			pausePartition:  make(chan struct{}),
 			resumePartition: make(chan struct{}),
 			metrics:         metrics,
