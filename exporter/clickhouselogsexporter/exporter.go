@@ -284,6 +284,17 @@ func (e *clickhouseLogsExporter) pushLogsData(ctx context.Context, ld plog.Logs)
 	defer e.wg.Done()
 
 	err := e.pushToClickhouse(ctx, ld)
+
+	// Added by Kobe, retry once if context deadline exceeded
+	if err != nil {
+		// if error is StatementSend:context deadline exceeded, use new context and retry
+		if strings.Contains(err.Error(), "context deadline exceeded") {
+			e.logger.Warn("context deadline exceeded, retrying with new context")
+			newCtx := context.Background()
+			err = e.pushToClickhouse(newCtx, ld)
+		}
+	}
+
 	if err != nil {
 		// we try to remove logs older than the retention period
 		// but if we get too many partitions for single INSERT block, we will drop the data
