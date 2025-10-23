@@ -70,8 +70,8 @@ processors:
     send_batch_size: 10000
     timeout: 10s
   batch/traces:
-    send_batch_size: 10000
-    timeout: 10s
+    send_batch_size: 4000
+    timeout: 5s
   signozspanmetrics/delta:
     aggregation_temporality: AGGREGATION_TEMPORALITY_DELTA
     dimensions:
