@@ -410,7 +410,7 @@ func (c *kafkaLogsConsumer) Start(_ context.Context, host component.Host) error 
 		baseConsumerGroupHandler: baseConsumerGroupHandler{
 			group:           c.consumerGroup,
 			logger:          c.settings.Logger,
-			retryInterval:   10 * time.Second, // updated by Kobe, from 1s to 10s
+			retryInterval:   12 * time.Second, // updated by Kobe, from 1s to 12s
 			pausePartition:  make(chan struct{}),
 			resumePartition: make(chan struct{}),
 			metrics:         metrics,
@@ -780,7 +780,7 @@ func (c *logsConsumerGroupHandler) ConsumeClaim(session sarama.ConsumerGroupSess
 		defer session.Commit()
 	}
 
-	limiter := rate.NewLimiter(rate.Limit(5), 1)
+	limiter := rate.NewLimiter(rate.Limit(12), 1)
 
 	for {
 		select {
