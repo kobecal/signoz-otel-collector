@@ -10,6 +10,15 @@ exporters:
     datasource: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/{{ .Env.EXTERNAL_CH_TRACE_DB }}
     low_cardinal_exception_grouping: false
     use_new_schema: true
+    sending_queue:
+      enabled: true
+      num_consumers: 20
+      queue_size: 800
+    retry_on_failure:
+      enabled: true
+      initial_interval: 2s
+      max_interval: 10s
+      max_elapsed_time: 90s
   metadataexporter:
     cache:
       provider: in_memory
@@ -36,8 +45,8 @@ exporters:
       max_message_bytes: 5000000
     sending_queue:
       enabled: true
-      num_consumers: 12
-      queue_size: 200
+      num_consumers: 20
+      queue_size: 800
     retry_on_failure:
       enabled: true
       initial_interval: 1s
