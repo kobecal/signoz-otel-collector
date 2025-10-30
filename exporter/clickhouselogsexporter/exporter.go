@@ -282,8 +282,15 @@ func (e *clickhouseLogsExporter) fetchShouldUpdateMinAcceptedTs() {
 func (e *clickhouseLogsExporter) pushLogsData(ctx context.Context, ld plog.Logs) error {
 	e.wg.Add(1)
 	defer e.wg.Done()
+	var err error
 
-	err := e.pushToClickhouse(ctx, ld)
+	// if ctx is context deadline exceeded, use new context to send
+	if ctx.Err() == context.DeadlineExceeded {
+		err = e.pushToClickhouse(context.Background(), ld)
+		e.logger.Warn("context deadline exceeded, send with new context")
+	} else {
+		err = e.pushToClickhouse(ctx, ld)
+	}
 
 	// Added by Kobe, retry once if context deadline exceeded
 	if err != nil {
