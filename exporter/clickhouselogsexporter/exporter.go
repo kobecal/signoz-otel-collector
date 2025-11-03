@@ -284,21 +284,25 @@ func (e *clickhouseLogsExporter) pushLogsData(ctx context.Context, ld plog.Logs)
 	defer e.wg.Done()
 	var err error
 
-	// if ctx is context deadline exceeded, use new context to send
-	if ctx.Err() == context.DeadlineExceeded {
-		err = e.pushToClickhouse(context.Background(), ld)
-		e.logger.Warn("context deadline exceeded, send with new context")
-	} else {
-		err = e.pushToClickhouse(ctx, ld)
-	}
+	// First attempt with original context
+	err = e.pushToClickhouse(ctx, ld)
 
-	// Added by Kobe, retry once if context deadline exceeded
-	if err != nil {
-		// if error is StatementSend:context deadline exceeded, use new context and retry
-		if strings.Contains(err.Error(), "context deadline exceeded") {
-			e.logger.Warn("context deadline exceeded, retrying with new context")
-			newCtx := context.Background()
-			err = e.pushToClickhouse(newCtx, ld)
+	// If context deadline exceeded, retry once with bounded timeout to avoid data loss
+	// This prevents the unbounded goroutine growth that was causing memory/CPU issues
+	if err != nil && (ctx.Err() == context.DeadlineExceeded || strings.Contains(err.Error(), "context deadline exceeded")) {
+		e.logger.Warn("context deadline exceeded, retrying with bounded timeout", zap.Error(err))
+
+		// Create a new context with timeout to prevent unlimited waiting
+		// This timeout should be longer than the configured exporter timeout (10s) to give ClickHouse a chance
+		// but short enough to prevent goroutine accumulation
+		retryCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+
+		err = e.pushToClickhouse(retryCtx, ld)
+		if err == nil {
+			e.logger.Info("retry successful after context deadline exceeded")
+		} else {
+			e.logger.Error("retry failed after context deadline exceeded", zap.Error(err))
 		}
 	}
 

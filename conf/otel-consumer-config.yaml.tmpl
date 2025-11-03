@@ -1,7 +1,7 @@
 exporters:
   clickhouselogsexporter:
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
-    timeout: 10s
+    timeout: 15s
     use_new_schema: true
     sending_queue:
       enabled: true
@@ -14,7 +14,7 @@ exporters:
       max_elapsed_time: 90s
   clickhouselogsexporter/node1:
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR_1 }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
-    timeout: 10s
+    timeout: 15s
     use_new_schema: true
     sending_queue:
       enabled: true
@@ -27,7 +27,7 @@ exporters:
       max_elapsed_time: 90s
   clickhouselogsexporter/node2:
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR_2 }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
-    timeout: 10s
+    timeout: 15s
     use_new_schema: true
     sending_queue:
       enabled: true
