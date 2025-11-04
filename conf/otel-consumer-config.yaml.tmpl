@@ -11,7 +11,7 @@ exporters:
       enabled: true
       initial_interval: 2s
       max_interval: 10s
-      max_elapsed_time: 90s
+      max_elapsed_time: 180s
   clickhouselogsexporter/node1:
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR_1 }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
     timeout: {{ .Env.CH_LOG_TIMEOUT }}
@@ -24,7 +24,7 @@ exporters:
       enabled: true
       initial_interval: 2s
       max_interval: 10s
-      max_elapsed_time: 90s
+      max_elapsed_time: 180s
   clickhouselogsexporter/node2:
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR_2 }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
     timeout: {{ .Env.CH_LOG_TIMEOUT }}
@@ -37,7 +37,7 @@ exporters:
       enabled: true
       initial_interval: 2s
       max_interval: 10s
-      max_elapsed_time: 90s
+      max_elapsed_time: 180s
   clickhousemetricswrite:
     disable_v2: true
     endpoint: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/{{ .Env.EXTERNAL_CH_METRIC_DB }}

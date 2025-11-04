@@ -295,7 +295,7 @@ func (e *clickhouseLogsExporter) pushLogsData(ctx context.Context, ld plog.Logs)
 		// Create a new context with timeout to prevent unlimited waiting
 		// This timeout should be longer than the configured exporter timeout (10s) to give ClickHouse a chance
 		// but short enough to prevent goroutine accumulation
-		retryCtx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+		retryCtx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 		defer cancel()
 
 		err = e.pushToClickhouse(retryCtx, ld)
