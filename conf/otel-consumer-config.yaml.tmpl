@@ -1,12 +1,12 @@
 exporters:
   clickhouselogsexporter:
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
-    timeout: 15s
+    timeout: {{ .Env.CH_LOG_TIMEOUT }}
     use_new_schema: true
     sending_queue:
       enabled: true
-      num_consumers: 20
-      queue_size: 300
+      num_consumers: {{ .Env.CH_LOG_SENDING_QUEUE_CONSUMERS }}
+      queue_size: {{ .Env.CH_LOG_SENDING_QUEUE_SIZE }}
     retry_on_failure:
       enabled: true
       initial_interval: 2s
@@ -14,12 +14,12 @@ exporters:
       max_elapsed_time: 90s
   clickhouselogsexporter/node1:
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR_1 }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
-    timeout: 15s
+    timeout: {{ .Env.CH_LOG_TIMEOUT }}
     use_new_schema: true
     sending_queue:
       enabled: true
-      num_consumers: 20
-      queue_size: 300
+      num_consumers: {{ .Env.CH_LOG_SENDING_QUEUE_CONSUMERS }}
+      queue_size: {{ .Env.CH_LOG_SENDING_QUEUE_SIZE }}
     retry_on_failure:
       enabled: true
       initial_interval: 2s
@@ -27,12 +27,12 @@ exporters:
       max_elapsed_time: 90s
   clickhouselogsexporter/node2:
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR_2 }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
-    timeout: 15s
+    timeout: {{ .Env.CH_LOG_TIMEOUT }}
     use_new_schema: true
     sending_queue:
       enabled: true
-      num_consumers: 20
-      queue_size: 300
+      num_consumers: {{ .Env.CH_LOG_SENDING_QUEUE_CONSUMERS }}
+      queue_size: {{ .Env.CH_LOG_SENDING_QUEUE_SIZE }}
     retry_on_failure:
       enabled: true
       initial_interval: 2s
@@ -77,7 +77,7 @@ extensions:
   health_check:
     endpoint: 0.0.0.0:13133
   pprof:
-    endpoint: localhost:10001
+    endpoint: {{ .Env.PPROF_ENDPOINT }}
   zpages:
     endpoint: localhost:55679
 processors:
@@ -86,7 +86,7 @@ processors:
     limit_mib: {{ .Env.MEMORY_LIMIT_MIB }}
     spike_limit_mib: {{ .Env.MEMORY_SPIKE_LIMIT_MIB }}
   batch:
-    send_batch_size: 30000
+    send_batch_size: {{ .Env.BATCH_SEND_SIZE }}
     timeout: 5s
 receivers:
   signozkafkareceiver/logs: &kafka_logs_receiver
@@ -108,7 +108,7 @@ receivers:
       fetch_default_bytes: 128000
       fetch_max_bytes: 2560000
       max_processing_time: 10s
-      messages_channel_size: 80
+      messages_channel_size: {{ .Env.KAFKA_MESSAGES_CHANNEL_SIZE }}
       consumer_group_session_timeout: 60s
   signozkafkareceiver/logs1:
     <<: *kafka_logs_receiver
@@ -151,4 +151,4 @@ service:
     logs:
       encoding: json
     metrics:
-      address: 0.0.0.0:10000
+      address: {{ .Env.OTEL_METRICS_ADDRESS }}

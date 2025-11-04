@@ -45,8 +45,8 @@ exporters:
       max_message_bytes: 5000000
     sending_queue:
       enabled: true
-      num_consumers: 20
-      queue_size: 800
+      num_consumers: 15
+      queue_size: 500
     retry_on_failure:
       enabled: true
       initial_interval: 1s
@@ -76,7 +76,7 @@ processors:
     send_batch_size: 5000
     timeout: 10s
   batch/metrics:
-    send_batch_size: 10000
+    send_batch_size: 5000
     timeout: 10s
   batch/traces:
     send_batch_size: 4000
