@@ -12,8 +12,8 @@ exporters:
     use_new_schema: true
     sending_queue:
       enabled: true
-      num_consumers: 20
-      queue_size: 800
+      num_consumers: {{ .Env.CH_TRACES_SENDING_QUEUE_CONSUMERS }}
+      queue_size: {{ .Env.CH_TRACES_SENDING_QUEUE_SIZE }}
     retry_on_failure:
       enabled: true
       initial_interval: 2s
@@ -61,7 +61,7 @@ extensions:
   health_check:
     endpoint: 0.0.0.0:13133
   pprof:
-    endpoint: localhost:10001
+    endpoint: {{ .Env.PPROF_ENDPOINT }}
   zpages:
     endpoint: localhost:55679
 processors:
@@ -178,4 +178,4 @@ service:
     logs:
       encoding: json
     metrics:
-      address: 0.0.0.0:10000
+      address: {{ .Env.OTEL_METRICS_ADDRESS }}
