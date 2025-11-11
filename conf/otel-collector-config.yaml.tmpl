@@ -6,7 +6,7 @@ exporters:
       enabled: true
     timeout: 15s
     write_ts_to_v4: true
-    sending_queue:
+    remote_write_queue:
       enabled: true
       num_consumers: {{ .Env.CH_METRICS_SENDING_QUEUE_CONSUMERS }}
       queue_size: {{ .Env.CH_METRICS_SENDING_QUEUE_SIZE }}
