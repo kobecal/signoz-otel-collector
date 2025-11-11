@@ -6,6 +6,15 @@ exporters:
       enabled: true
     timeout: 15s
     write_ts_to_v4: true
+    sending_queue:
+      enabled: true
+      num_consumers: {{ .Env.CH_METRICS_SENDING_QUEUE_CONSUMERS }}
+      queue_size: {{ .Env.CH_METRICS_SENDING_QUEUE_SIZE }}
+    retry_on_failure:
+      enabled: true
+      initial_interval: 2s
+      max_interval: 10s
+      max_elapsed_time: 90s
   clickhousetraces:
     datasource: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/{{ .Env.EXTERNAL_CH_TRACE_DB }}
     low_cardinal_exception_grouping: false
