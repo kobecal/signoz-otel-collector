@@ -4,7 +4,7 @@ exporters:
     endpoint: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/{{ .Env.EXTERNAL_CH_METRIC_DB }}
     resource_to_telemetry_conversion:
       enabled: true
-    timeout: 15s
+    timeout: 20s
     write_ts_to_v4: true
     remote_write_queue:
       enabled: true
@@ -19,6 +19,7 @@ exporters:
     datasource: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/{{ .Env.EXTERNAL_CH_TRACE_DB }}
     low_cardinal_exception_grouping: false
     use_new_schema: true
+    timeout: 20s
     sending_queue:
       enabled: true
       num_consumers: {{ .Env.CH_TRACES_SENDING_QUEUE_CONSUMERS }}
