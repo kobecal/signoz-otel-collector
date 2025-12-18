@@ -185,6 +185,7 @@ func main() {
 			os.Exit(1)
 		}
 	}
+	os.Setenv("EXTERNAL_CH_OTLP_TRACE_DB", "otlp")
 	// 将当前环境写入文件，否则无法在其他子进程中读取
 	file, err := os.Create("/tmp/env_vars")
 	if err != nil {

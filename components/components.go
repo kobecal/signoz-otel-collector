@@ -172,6 +172,7 @@ import (
 
 	"github.com/SigNoz/signoz-otel-collector/exporter/clickhouselogsexporter"
 	"github.com/SigNoz/signoz-otel-collector/exporter/clickhousemetricsexporter"
+	"github.com/SigNoz/signoz-otel-collector/exporter/clickhousetraces"
 	"github.com/SigNoz/signoz-otel-collector/exporter/clickhousetracesexporter"
 	"github.com/SigNoz/signoz-otel-collector/exporter/metadataexporter"
 	"github.com/SigNoz/signoz-otel-collector/exporter/signozclickhousemetrics"
@@ -323,6 +324,7 @@ func Components() (otelcol.Factories, error) {
 		clickhousemetricsexporter.NewFactory(),
 		signozclickhousemetrics.NewFactory(),
 		clickhousetracesexporter.NewFactory(),
+		clickhousetraces.NewFactory(),
 		debugexporter.NewFactory(),
 		fileexporter.NewFactory(),
 		googlecloudpubsubexporter.NewFactory(),
