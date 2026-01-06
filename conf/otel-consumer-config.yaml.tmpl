@@ -3,11 +3,11 @@ exporters:
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
     timeout: {{ .Env.CH_LOG_TIMEOUT }}
     use_new_schema: true
-    sending_queue:
+    sending_queue: &kafka_logs_queue
       enabled: true
       num_consumers: {{ .Env.CH_LOG_SENDING_QUEUE_CONSUMERS }}
       queue_size: {{ .Env.CH_LOG_SENDING_QUEUE_SIZE }}
-    retry_on_failure:
+    retry_on_failure: &kafka_logs_retry
       enabled: true
       initial_interval: 2s
       max_interval: 10s
@@ -16,28 +16,39 @@ exporters:
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR_1 }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
     timeout: {{ .Env.CH_LOG_TIMEOUT }}
     use_new_schema: true
-    sending_queue:
-      enabled: true
-      num_consumers: {{ .Env.CH_LOG_SENDING_QUEUE_CONSUMERS }}
-      queue_size: {{ .Env.CH_LOG_SENDING_QUEUE_SIZE }}
-    retry_on_failure:
-      enabled: true
-      initial_interval: 2s
-      max_interval: 10s
-      max_elapsed_time: 180s
+    sending_queue: *kafka_logs_queue
+    retry_on_failure: *kafka_logs_retry
   clickhouselogsexporter/node2:
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR_2 }}/{{ .Env.EXTERNAL_CH_LOG_DB }}
     timeout: {{ .Env.CH_LOG_TIMEOUT }}
     use_new_schema: true
-    sending_queue:
+    sending_queue: *kafka_logs_queue
+    retry_on_failure: *kafka_logs_retry
+  clickhouseotlptraces:
+    dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/{{ .Env.EXTERNAL_CH_OTLP_TRACE_DB }}
+    timeout: 30s
+    create_schema: false
+    sending_queue: &kafka_traces_queue
       enabled: true
-      num_consumers: {{ .Env.CH_LOG_SENDING_QUEUE_CONSUMERS }}
-      queue_size: {{ .Env.CH_LOG_SENDING_QUEUE_SIZE }}
-    retry_on_failure:
+      num_consumers: {{ .Env.CH_TRACES_SENDING_QUEUE_CONSUMERS }}
+      queue_size: {{ .Env.CH_TRACES_SENDING_QUEUE_SIZE }}
+    retry_on_failure: &kafka_traces_retry
       enabled: true
-      initial_interval: 2s
-      max_interval: 10s
-      max_elapsed_time: 180s
+      initial_interval: 3s
+      max_interval: 15s
+      max_elapsed_time: 120s
+  clickhouseotlptraces/node1:
+    dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR_1 }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/{{ .Env.EXTERNAL_CH_OTLP_TRACE_DB }}
+    timeout: 30s
+    create_schema: false
+    sending_queue: *kafka_traces_queue
+    retry_on_failure: *kafka_traces_retry
+  clickhouseotlptraces/node2:
+    dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_ADDR_2 }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/{{ .Env.EXTERNAL_CH_OTLP_TRACE_DB }}
+    timeout: 30s
+    create_schema: false
+    sending_queue: *kafka_traces_queue
+    retry_on_failure: *kafka_traces_retry
   clickhousemetricswrite:
     disable_v2: true
     endpoint: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/{{ .Env.EXTERNAL_CH_METRIC_DB }}
@@ -114,6 +125,31 @@ receivers:
     <<: *kafka_logs_receiver
   signozkafkareceiver/logs2:
     <<: *kafka_logs_receiver
+  signozkafkareceiver/traces: &kafka_traces_receiver
+    topic: ib-otel-traces-v1
+    brokers: [{{ .Env.KAFKA_HOST }}]
+    group_id: {{ .Env.KAFKA_TRACE_CONSUMER_GROUP_ID }}
+    initial_offset: latest
+    auth:
+      sasl:
+        mechanism: {{ .Env.KAFKA_MECHANISM }}
+        username: {{ .Env.KAFKA_USERNAME }}
+        password: {{ .Env.KAFKA_PASSWORD }}
+    metadata:
+        retry:
+          max: 5
+          backoff: 6s
+    sarama_consumer_config:
+      fetch_min_bytes: 1
+      fetch_default_bytes: 128000
+      fetch_max_bytes: 2560000
+      max_processing_time: 10s
+      messages_channel_size: {{ .Env.KAFKA_MESSAGES_CHANNEL_SIZE }}
+      consumer_group_session_timeout: 60s
+  signozkafkareceiver/traces1:
+    <<: *kafka_traces_receiver
+  signozkafkareceiver/traces2:
+    <<: *kafka_traces_receiver
 service:
   extensions:
   - health_check
@@ -147,6 +183,30 @@ service:
       - batch
       receivers:
       - signozkafkareceiver/logs2
+    traces:
+      exporters:
+      - clickhouseotlptraces
+      processors:
+      - memory_limiter
+      - batch
+      receivers:
+      - signozkafkareceiver/traces
+    traces/consuming1:
+      exporters:
+      - clickhouseotlptraces/node1
+      processors:
+      - memory_limiter
+      - batch
+      receivers:
+      - signozkafkareceiver/traces1
+    traces/consuming2:
+      exporters:
+      - clickhouseotlptraces/node2
+      processors:
+      - memory_limiter
+      - batch
+      receivers:
+      - signozkafkareceiver/traces2
   telemetry:
     logs:
       encoding: json

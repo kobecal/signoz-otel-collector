@@ -29,19 +29,6 @@ exporters:
       initial_interval: 2s
       max_interval: 10s
       max_elapsed_time: 90s
-  clickhouseotlptraces:
-    dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/{{ .Env.EXTERNAL_CH_OTLP_TRACE_DB }}
-    timeout: 30s
-    create_schema: false
-    sending_queue:
-      enabled: true
-      num_consumers: {{ .Env.CH_TRACES_SENDING_QUEUE_CONSUMERS }}
-      queue_size: {{ .Env.CH_TRACES_SENDING_QUEUE_SIZE }}
-    retry_on_failure:
-      enabled: true
-      initial_interval: 3s
-      max_interval: 15s
-      max_elapsed_time: 120s
   metadataexporter:
     cache:
       provider: in_memory
@@ -53,11 +40,32 @@ exporters:
   signozkafkaexporter/logs:
     topic: ib-otel-logs-v1
     brokers: [{{ .Env.KAFKA_HOST }}]
-    auth:
+    auth: &kafka_auth
       sasl:
         mechanism: {{ .Env.KAFKA_MECHANISM }}
         username: {{ .Env.KAFKA_USERNAME }}
         password: {{ .Env.KAFKA_PASSWORD }}
+    metadata:
+      retry:
+        max: 5
+        backoff: 6s
+    encoding: otlp_proto
+    producer:
+      compression: snappy
+      max_message_bytes: 5000000
+    sending_queue:
+      enabled: true
+      num_consumers: 15
+      queue_size: 500
+    retry_on_failure:
+      enabled: true
+      initial_interval: 1s
+      max_interval: 10s
+      max_elapsed_time: 60s
+  signozkafkaexporter/traces:
+    topic: ib-otel-traces-v1
+    brokers: [{{ .Env.KAFKA_HOST }}]
+    auth: *kafka_auth
     metadata:
       retry:
         max: 5
@@ -184,7 +192,7 @@ service:
       exporters:
       - clickhousetraces
       - metadataexporter
-      - clickhouseotlptraces
+      - signozkafkaexporter/traces
       processors:
       - memory_limiter
       - signozspanmetrics/delta
