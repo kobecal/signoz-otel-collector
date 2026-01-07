@@ -39,22 +39,71 @@ func (ke kafkaErrors) Error() string {
 }
 
 func (e *kafkaTracesProducer) tracesPusher(ctx context.Context, td ptrace.Traces) error {
-	kafkaTopicPrefix := getKafkaTopicPrefixFromClientMetadata(client.FromContext(ctx).Metadata)
+	err := e.sendTrace(ctx, td)
+	var prodErr sarama.ProducerErrors
+	if errors.As(err, &prodErr) {
+		if len(prodErr) > 0 {
+			// not retryable if message was too large, drop the messages after failing to split and send in chunks
+			if errors.Is(prodErr[0].Err, sarama.ErrMessageSizeTooLarge) {
+				_ = e.tracesPusherChunked(ctx, td)
+				return nil
+			}
+			return kafkaErrors{len(prodErr), prodErr[0].Err.Error()}
+		}
+	}
+	return err
+}
 
-	kafkaTopic := fmt.Sprintf("%s_traces", kafkaTopicPrefix)
+func (e *kafkaTracesProducer) sendTrace(ctx context.Context, td ptrace.Traces) error {
+	kafkaTopic := "ib-otel-traces-v1"
 	messages, err := e.marshaler.Marshal(td, kafkaTopic)
 	if err != nil {
 		return consumererror.NewPermanent(err)
 	}
-	err = e.producer.SendMessages(messages)
+	// if the message size is greater than 8MB, split the traces into smaller chunks and send them separately
+	if len(messages) > 0 && messages[0].ByteSize(2) > 8*1024*1024 {
+		err = e.tracesPusherChunked(ctx, td)
+	} else {
+		err = e.producer.SendMessages(messages)
+	}
 	if err != nil {
-		var prodErr sarama.ProducerErrors
-		if errors.As(err, &prodErr) {
-			if len(prodErr) > 0 {
-				return kafkaErrors{len(prodErr), prodErr[0].Err.Error()}
+		e.logger.Error("Failed to deliver traces", zap.Int("span count", td.SpanCount()), zap.Int("byte size", messages[0].ByteSize(2)), zap.String("error", err.Error()))
+	}
+	return err
+}
+
+func (e *kafkaTracesProducer) tracesPusherChunked(ctx context.Context, td ptrace.Traces) error {
+	kafkaTopic := "ib-otel-traces-v1"
+	byteSize := 0
+	chunk := ptrace.NewTraces()
+	for i := 0; i < td.ResourceSpans().Len(); i++ {
+		resourceSpans := td.ResourceSpans().At(i)
+		resourceSpans.CopyTo(chunk.ResourceSpans().AppendEmpty())
+
+		for ssIdx := 0; ssIdx < resourceSpans.ScopeSpans().Len(); ssIdx++ {
+			scopeSpans := resourceSpans.ScopeSpans().At(ssIdx)
+			for sIdx := 0; sIdx < scopeSpans.Spans().Len(); sIdx++ {
+				span := scopeSpans.Spans().At(sIdx)
+				byteSize += len([]byte(span.Name())) + getKeyValueByteSize(span.Attributes().AsRaw())
 			}
 		}
-		return err
+
+		// if byte size exceeds 1MB, send the chunk
+		// because of the byte size calculation
+		if byteSize >= 1*1024*1024 || i == td.ResourceSpans().Len()-1 {
+			messages, err := e.marshaler.Marshal(chunk, kafkaTopic)
+			if err != nil {
+				return consumererror.NewPermanent(err)
+			}
+			err = e.producer.SendMessages(messages)
+			if err != nil {
+				e.logger.Error("Failed to deliver chunked traces", zap.Int("spanCount", chunk.SpanCount()), zap.Int("byteSize", byteSize), zap.Int("message size", messages[0].ByteSize(2)), zap.String("error", err.Error()))
+				return err
+			}
+			e.logger.Info("Sent chunked traces", zap.Int("spanCount", chunk.SpanCount()), zap.Int("byteSize", byteSize))
+			byteSize = 0
+			chunk = ptrace.NewTraces()
+		}
 	}
 	return nil
 }
