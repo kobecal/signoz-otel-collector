@@ -40,24 +40,24 @@ exporters:
   signozkafkaexporter/logs:
     topic: ib-otel-logs-v1
     brokers: [{{ .Env.KAFKA_HOST }}]
-    auth: &kafka_auth
+    auth:
       sasl:
         mechanism: {{ .Env.KAFKA_MECHANISM }}
         username: {{ .Env.KAFKA_USERNAME }}
         password: {{ .Env.KAFKA_PASSWORD }}
-    metadata:
+    metadata: &kafka_metadata
       retry:
         max: 5
         backoff: 6s
     encoding: otlp_proto
-    producer:
+    producer: &kafka_producer
       compression: snappy
       max_message_bytes: 5000000
-    sending_queue:
+    sending_queue: &kafka_sending_queue
       enabled: true
       num_consumers: 15
       queue_size: 500
-    retry_on_failure:
+    retry_on_failure: &kafka_retry
       enabled: true
       initial_interval: 1s
       max_interval: 10s
@@ -65,24 +65,16 @@ exporters:
   signozkafkaexporter/traces:
     topic: ib-otel-traces-v1
     brokers: [{{ .Env.KAFKA_HOST }}]
-    auth: *kafka_auth
-    metadata:
-      retry:
-        max: 5
-        backoff: 6s
+    auth:
+      sasl:
+        mechanism: {{ .Env.KAFKA_MECHANISM }}
+        username: {{ .Env.KAFKA_USERNAME }}
+        password: {{ .Env.KAFKA_PASSWORD }}
+    metadata: *kafka_metadata
     encoding: otlp_proto
-    producer:
-      compression: snappy
-      max_message_bytes: 5000000
-    sending_queue:
-      enabled: true
-      num_consumers: 15
-      queue_size: 500
-    retry_on_failure:
-      enabled: true
-      initial_interval: 1s
-      max_interval: 10s
-      max_elapsed_time: 60s
+    producer: *kafka_producer
+    sending_queue: *kafka_sending_queue
+    retry_on_failure: *kafka_retry
 extensions:
   health_check:
     endpoint: 0.0.0.0:13133
