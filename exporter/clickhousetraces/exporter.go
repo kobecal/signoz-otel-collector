@@ -150,7 +150,7 @@ func (e *tracesExporter) convertSpan(
 		case pcommon.ValueTypeStr:
 			attrsString[k] = v.Str()
 			// Extract custom ID fields
-			if k == "custom_id_type" {
+			if k == "custom_id_name" {
 				customIDType = v.Str()
 			} else if k == "custom_id_value" {
 				customIDValue = v.Str()
