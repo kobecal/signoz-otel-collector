@@ -75,6 +75,10 @@ exporters:
     producer: *kafka_producer
     sending_queue: *kafka_sending_queue
     retry_on_failure: *kafka_retry
+  otlphttp/victoriametrics:
+    endpoint: {{ .Env.VICTORIA_METRICS_ENDPOINT }}
+    compression: gzip
+    encoding: proto
 extensions:
   health_check:
     endpoint: 0.0.0.0:13133
@@ -172,9 +176,7 @@ service:
       - httplogreceiver/json
     metrics:
       exporters:
-      - clickhousemetricswrite
-      - metadataexporter
-      - signozclickhousemetrics
+      - otlphttp/victoriametrics
       processors:
       - memory_limiter
       - batch/metrics
@@ -182,8 +184,6 @@ service:
       - otlp
     traces:
       exporters:
-      - clickhousetraces
-      - metadataexporter
       - signozkafkaexporter/traces
       processors:
       - memory_limiter
