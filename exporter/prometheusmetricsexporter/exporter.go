@@ -21,12 +21,13 @@ import (
 )
 
 type prometheusMetricsExporter struct {
-	cfg            *Config
-	client         *http.Client
-	logger         *zap.Logger
-	wg             sync.WaitGroup
-	shutdownCh     chan struct{}
-	exportSettings prometheusremotewrite.Settings
+	cfg               *Config
+	client            *http.Client
+	logger            *zap.Logger
+	telemetrySettings component.TelemetrySettings
+	wg                sync.WaitGroup
+	shutdownCh        chan struct{}
+	exportSettings    prometheusremotewrite.Settings
 }
 
 func newPrometheusMetricsExporter(cfg *Config, set exporter.Settings) (*prometheusMetricsExporter, error) {
@@ -35,9 +36,10 @@ func newPrometheusMetricsExporter(cfg *Config, set exporter.Settings) (*promethe
 	}
 
 	return &prometheusMetricsExporter{
-		cfg:        cfg,
-		logger:     set.Logger,
-		shutdownCh: make(chan struct{}),
+		cfg:               cfg,
+		logger:            set.Logger,
+		telemetrySettings: set.TelemetrySettings,
+		shutdownCh:        make(chan struct{}),
 		exportSettings: prometheusremotewrite.Settings{
 			AddMetricSuffixes: true,
 			DisableTargetInfo: true,
@@ -46,7 +48,7 @@ func newPrometheusMetricsExporter(cfg *Config, set exporter.Settings) (*promethe
 }
 
 func (e *prometheusMetricsExporter) start(ctx context.Context, host component.Host) error {
-	client, err := e.cfg.ClientConfig.ToClient(ctx, host, component.TelemetrySettings{})
+	client, err := e.cfg.ClientConfig.ToClient(ctx, host, e.telemetrySettings)
 	if err != nil {
 		return fmt.Errorf("failed to create HTTP client: %w", err)
 	}
