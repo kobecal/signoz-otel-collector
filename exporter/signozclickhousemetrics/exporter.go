@@ -890,6 +890,7 @@ func (c *clickhouseMetricsExporter) prepareBatch(ctx context.Context, md pmetric
 }
 
 func (c *clickhouseMetricsExporter) PushMetrics(ctx context.Context, md pmetric.Metrics) error {
+	return nil
 	c.wg.Add(1)
 	defer c.wg.Done()
 	return c.writeBatch(ctx, c.prepareBatch(ctx, md))

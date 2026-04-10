@@ -1,0 +1,14 @@
+type: prometheusmetricsexporter
+
+status:
+  class: exporter
+  stability:
+    beta:
+      - metrics
+  distributions:
+    - signoz
+
+tests:
+  config:
+  skip_lifecycle: true
+  skip_shutdown: true

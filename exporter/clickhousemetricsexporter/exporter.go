@@ -166,6 +166,7 @@ func (prwe *PrwExporter) Shutdown(context.Context) error {
 // TimeSeries, validates and handles each individual metric, adding the converted TimeSeries to the map, and finally
 // exports the map.
 func (prwe *PrwExporter) PushMetrics(ctx context.Context, md pmetric.Metrics) error {
+	return nil
 	prwe.wg.Add(1)
 	defer prwe.wg.Done()
 

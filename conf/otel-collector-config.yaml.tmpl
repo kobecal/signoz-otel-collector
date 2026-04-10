@@ -37,6 +37,17 @@ exporters:
   signozclickhousemetrics:
     dsn: tcp://{{ .Env.EXTERNAL_CH_USER }}:{{ .Env.EXTERNAL_CH_PASSWORD }}@{{ .Env.EXTERNAL_CH_HOST }}:{{ .Env.EXTERNAL_CH_TCP_PORT }}/{{ .Env.EXTERNAL_CH_METRIC_DB }}
     timeout: 45s
+  prometheusmetricsexporter:
+    endpoint: {{ .Env.VICTORIA_METRICS_ENDPOINT }}
+    timeout: 10s
+    retry_on_failure:
+      enabled: true
+      initial_interval: 2s
+      max_interval: 10s
+      max_elapsed_time: 60s
+    sending_queue:
+      enabled: true
+      queue_size: 500
   signozkafkaexporter/logs:
     topic: ib-otel-logs-v1
     brokers: [{{ .Env.KAFKA_HOST }}]
@@ -173,8 +184,8 @@ service:
     metrics:
       exporters:
       - clickhousemetricswrite
-      - metadataexporter
       - signozclickhousemetrics
+      - prometheusmetricsexporter
       processors:
       - memory_limiter
       - batch/metrics
@@ -187,7 +198,6 @@ service:
       - signozkafkaexporter/traces
       processors:
       - memory_limiter
-      - signozspanmetrics/delta
       - batch/traces
       receivers:
       - otlp
