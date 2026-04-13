@@ -41,7 +41,7 @@ func newPrometheusMetricsExporter(cfg *Config, set exporter.Settings) (*promethe
 		telemetrySettings: set.TelemetrySettings,
 		shutdownCh:        make(chan struct{}),
 		exportSettings: prometheusremotewrite.Settings{
-			AddMetricSuffixes: true,
+			AddMetricSuffixes: false,
 			DisableTargetInfo: true,
 		},
 	}, nil
