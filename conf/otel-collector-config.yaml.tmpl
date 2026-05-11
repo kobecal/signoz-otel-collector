@@ -193,8 +193,6 @@ service:
       - otlp
     traces:
       exporters:
-      - clickhousetraces
-      - metadataexporter
       - signozkafkaexporter/traces
       processors:
       - memory_limiter
