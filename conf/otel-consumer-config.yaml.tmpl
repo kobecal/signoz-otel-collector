@@ -96,6 +96,9 @@ processors:
     check_interval: 1s
     limit_mib: {{ .Env.MEMORY_LIMIT_MIB }}
     spike_limit_mib: {{ .Env.MEMORY_SPIKE_LIMIT_MIB }}
+  probabilistic_sampler:
+    sampling_percentage: {{ .Env.TRACES_SAMPLING_PERCENTAGE }}
+    hash_seed: 10086
   batch:
     send_batch_size: {{ .Env.BATCH_SEND_SIZE }}
     timeout: 5s
@@ -188,6 +191,7 @@ service:
       - clickhouseotlptraces
       processors:
       - memory_limiter
+      - probabilistic_sampler
       - batch
       receivers:
       - signozkafkareceiver/traces
@@ -196,6 +200,7 @@ service:
       - clickhouseotlptraces/node1
       processors:
       - memory_limiter
+      - probabilistic_sampler
       - batch
       receivers:
       - signozkafkareceiver/traces1
@@ -204,6 +209,7 @@ service:
       - clickhouseotlptraces/node2
       processors:
       - memory_limiter
+      - probabilistic_sampler
       - batch
       receivers:
       - signozkafkareceiver/traces2
