@@ -98,7 +98,7 @@ processors:
     spike_limit_mib: {{ .Env.MEMORY_SPIKE_LIMIT_MIB }}
   probabilistic_sampler:
     sampling_percentage: {{ .Env.TRACES_SAMPLING_PERCENTAGE }}
-    hash_seed: 10086
+    mode: proportional
   batch:
     send_batch_size: {{ .Env.BATCH_SEND_SIZE }}
     timeout: 5s
