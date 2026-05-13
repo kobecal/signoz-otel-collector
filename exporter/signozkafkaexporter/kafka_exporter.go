@@ -213,7 +213,7 @@ func (e *kafkaLogsProducer) logsDataPusherChunked(ctx context.Context, ld plog.L
 		// if byte size exceeds 1MB, send the chunk
 		// because of the byte size calculation
 		if byteSize >= 1*1024*1024 || i == ld.ResourceLogs().Len()-1 {
-			messages, err := e.marshaler.Marshal(ld, topic)
+			messages, err := e.marshaler.Marshal(chunk, topic)
 			if err != nil {
 				return consumererror.NewPermanent(err)
 			}
